@@ -2229,6 +2229,11 @@ function AdminPanel() {
   const [modeFilter, setModeFilter] = useState('All');
   const [streamFilter, setStreamFilter] = useState('All');
 
+  const [editingCell, setEditingCell] = useState(null); // { id, field }
+  const [editValue, setEditValue] = useState('');
+  const [savingCell, setSavingCell] = useState(false);
+  const [saveBanner, setSaveBanner] = useState('');
+
   async function fetchRows() {
     if (!supabase) return;
     setLoading(true);
@@ -2251,6 +2256,125 @@ function AdminPanel() {
     } else {
       setErr('Incorrect password.');
     }
+  }
+
+  function startEditing(row, field) {
+    setSaveBanner('');
+    setEditingCell({ id: row.id, field });
+    if (field === 'attention_check_passed') {
+      setEditValue(
+        row.attention_check_passed === true
+          ? 'true'
+          : row.attention_check_passed === false
+          ? 'false'
+          : ''
+      );
+    } else {
+      setEditValue(row[field] ?? '');
+    }
+  }
+
+  async function commitEdit(row, field) {
+    if (!editingCell || savingCell) return;
+    setSavingCell(true);
+
+    let parsedValue = editValue;
+    const numericFields = [
+      'total_score',
+      'tokens_used',
+      'tab_switches',
+      'engagement_avg',
+      'fairness_avg',
+    ];
+
+    if (numericFields.includes(field)) {
+      parsedValue = editValue === '' ? null : Number(editValue);
+      if (Number.isNaN(parsedValue)) {
+        setSaveBanner('Invalid number entered.');
+        setSavingCell(false);
+        setEditingCell(null);
+        return;
+      }
+    } else if (field === 'attention_check_passed') {
+      if (editValue === 'true') parsedValue = true;
+      else if (editValue === 'false') parsedValue = false;
+      else parsedValue = null;
+    } else {
+      parsedValue = String(editValue).trim();
+    }
+
+    const { error } = await supabase
+      .from('responses')
+      .update({ [field]: parsedValue })
+      .eq('id', row.id);
+
+    if (error) {
+      setSaveBanner(`Update failed: ${error.message}`);
+    } else {
+      setRows((prev) =>
+        prev.map((r) => (r.id === row.id ? { ...r, [field]: parsedValue } : r))
+      );
+      setSaveBanner('Saved to Supabase.');
+      setTimeout(() => setSaveBanner(''), 2000);
+    }
+
+    setSavingCell(false);
+    setEditingCell(null);
+  }
+
+  function renderEditableCell(row, field, displayNode, inputType = 'text', options = null) {
+    const isEditing =
+      editingCell && editingCell.id === row.id && editingCell.field === field;
+
+    if (isEditing) {
+      if (options) {
+        return (
+          <select
+            autoFocus
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => commitEdit(row, field)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitEdit(row, field);
+              if (e.key === 'Escape') setEditingCell(null);
+            }}
+            className="border border-[#4A90E2] rounded px-2 py-1 text-xs bg-white focus:outline-none"
+          >
+            {options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        );
+      }
+
+      return (
+        <input
+          autoFocus
+          type={inputType}
+          step={inputType === 'number' ? 'any' : undefined}
+          value={editValue}
+          onChange={(e) => setEditValue(e.target.value)}
+          onBlur={() => commitEdit(row, field)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitEdit(row, field);
+            if (e.key === 'Escape') setEditingCell(null);
+          }}
+          className="w-full min-w-[70px] border border-[#4A90E2] rounded px-2 py-1 text-xs bg-white focus:outline-none"
+        />
+      );
+    }
+
+    return (
+      <div
+        onClick={() => startEditing(row, field)}
+        title="Click to edit cell"
+        className="cursor-pointer rounded px-1.5 py-1 -mx-1.5 hover:bg-blue-50/80 hover:ring-1 hover:ring-blue-200 transition"
+      >
+        {displayNode}
+      </div>
+    );
   }
 
   if (!authed) {
@@ -2512,16 +2636,26 @@ function AdminPanel() {
               <option value="Marketing">Marketing</option>
               <option value="Finance">Finance</option>
             </select>
+            <span className="text-[11px] text-slate-500">
+              Tip: Click any cell in the table below to edit and press Enter to save.
+            </span>
           </div>
 
-          <button
-            onClick={exportSPSSCSV}
-            disabled={!filtered.length}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D9488] text-white text-xs font-semibold disabled:opacity-40"
-          >
-            <Download className="w-4 h-4" />
-            Export SPSS-Ready CSV ({filtered.length})
-          </button>
+          <div className="flex items-center gap-3">
+            {saveBanner && (
+              <span className="text-xs font-semibold text-[#0D9488]">
+                {saveBanner}
+              </span>
+            )}
+            <button
+              onClick={exportSPSSCSV}
+              disabled={!filtered.length}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D9488] text-white text-xs font-semibold disabled:opacity-40"
+            >
+              <Download className="w-4 h-4" />
+              Export SPSS-Ready CSV ({filtered.length})
+            </button>
+          </div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
@@ -2552,32 +2686,99 @@ function AdminPanel() {
               <tbody>
                 {filtered.map((r) => (
                   <tr key={r.id} className="border-b border-slate-100">
-                    <td className="p-3 font-medium">{r.full_name}</td>
-                    <td className="p-3">{r.stream}</td>
-                    <td className="p-3">
-                      <span
-                        className={`px-2 py-0.5 rounded font-semibold ${
-                          r.mode_assigned === 'Gamified'
-                            ? 'bg-teal-100 text-teal-800'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {r.mode_assigned}
-                      </span>
+                    <td className="p-3 font-medium">
+                      {renderEditableCell(rowOr(r), 'full_name', r.full_name)}
                     </td>
-                    <td className="p-3 font-bold">{r.total_score}/30</td>
-                    <td className="p-3">{r.tokens_used ?? 0}/4</td>
-                    <td className="p-3">{r.tab_switches ?? 0}</td>
                     <td className="p-3">
-                      {r.attention_check_passed === true
-                        ? 'Pass'
-                        : r.attention_check_passed === false
-                        ? 'Fail'
-                        : '-'}
+                      {renderEditableCell(r, 'stream', r.stream, 'text', [
+                        { value: 'Marketing', label: 'Marketing' },
+                        { value: 'Finance', label: 'Finance' },
+                      ])}
                     </td>
-                    <td className="p-3">{r.engagement_avg}</td>
-                    <td className="p-3">{r.fairness_avg}</td>
-                    <td className="p-3">{r.performance_badge_tier}</td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'mode_assigned',
+                        <span
+                          className={`px-2 py-0.5 rounded font-semibold ${
+                            r.mode_assigned === 'Gamified'
+                              ? 'bg-teal-100 text-teal-800'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {r.mode_assigned}
+                        </span>,
+                        'text',
+                        [
+                          { value: 'Gamified', label: 'Gamified' },
+                          { value: 'Traditional', label: 'Traditional' },
+                        ]
+                      )}
+                    </td>
+                    <td className="p-3 font-bold">
+                      {renderEditableCell(
+                        r,
+                        'total_score',
+                        `${r.total_score}/30`,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'tokens_used',
+                        `${r.tokens_used ?? 0}/4`,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'tab_switches',
+                        r.tab_switches ?? 0,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'attention_check_passed',
+                        r.attention_check_passed === true
+                          ? 'Pass'
+                          : r.attention_check_passed === false
+                          ? 'Fail'
+                          : '-',
+                        'text',
+                        [
+                          { value: 'true', label: 'Pass' },
+                          { value: 'false', label: 'Fail' },
+                          { value: '', label: '-' },
+                        ]
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'engagement_avg',
+                        r.engagement_avg,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'fairness_avg',
+                        r.fairness_avg,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'performance_badge_tier',
+                        r.performance_badge_tier
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -2587,4 +2788,8 @@ function AdminPanel() {
       </main>
     </div>
   );
+}
+
+function rowOr(r) {
+  return r;
 }
