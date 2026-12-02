@@ -722,7 +722,7 @@ function CandidateAssessment() {
     setForm(cleanForm);
 
     const rand = Number(Math.random().toFixed(4));
-    const assigned = rand < 0.5 ? 'Gamified' : 'Traditional';
+    const assigned = rand < 0.75 ? 'Gamified' : 'Traditional';
     setRandomDecimal(rand);
     setMode(assigned);
 
