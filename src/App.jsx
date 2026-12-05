@@ -16,6 +16,11 @@ import {
   Check,
   Coins,
   Lightbulb,
+  Flame,
+  Zap,
+  MessageSquare,
+  Radio,
+  ShieldAlert,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { soundEngine } from './sound';
@@ -32,7 +37,7 @@ import priyaImg from '../Priya.jpeg';
 import rohanImg from '../Rohan.jpeg';
 import ananyaImg from '../Ananya.jpeg';
 
-const STORAGE_KEY = 'talvexo_assessment_progress_v5';
+const STORAGE_KEY = 'talvexo_assessment_progress_v6';
 const ADMIN_PASSWORD = 'Admin@2025';
 
 function formatTime(secs) {
@@ -49,6 +54,12 @@ function safePlaySound(fnName) {
   } catch {
     // Ignore mobile WebAudio restrictions
   }
+}
+
+function getLiveRank(xp) {
+  if (xp >= 22) return { label: 'Lead Strategist', color: 'text-amber-600 bg-amber-50 border-amber-300' };
+  if (xp >= 10) return { label: 'Associate', color: 'text-[#0D9488] bg-teal-50 border-teal-300' };
+  return { label: 'Trainee', color: 'text-[#4A90E2] bg-blue-50 border-blue-300' };
 }
 
 /* Gamified Mode Character Portrait */
@@ -109,55 +120,73 @@ function CssConfetti({ count = 24 }) {
   );
 }
 
-function MissionRoadmap({ currentSection }) {
+function MissionRoadmap({ currentSection, qIndex, totalInSec }) {
   const stages = [
     { num: 1, shortLabel: '1. Briefs', label: '1. Executive Briefs' },
     { num: 2, shortLabel: '2. Data', label: '2. Analytics Terminal' },
     { num: 3, shortLabel: '3. Ethics', label: '3. Compliance Desk' },
   ];
 
+  const completedDecisions = (currentSection - 1) * 4 + qIndex;
+  const pct = Math.min(100, Math.round((completedDecisions / 12) * 100));
+
   return (
-    <div className="flex items-center justify-between max-w-xl mx-auto mt-2 pt-2 border-t border-slate-100 px-1">
-      {stages.map((st, idx) => {
-        const done = currentSection > st.num;
-        const active = currentSection === st.num;
-        return (
-          <React.Fragment key={st.num}>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div
-                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-bold transition-all ${
-                  done
-                    ? 'bg-[#0D9488] text-white'
-                    : active
-                    ? 'bg-[#4A90E2] text-white ring-2 sm:ring-4 ring-blue-100'
-                    : 'bg-slate-200 text-slate-500'
-                }`}
-              >
-                {done ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : st.num}
+    <div className="max-w-xl mx-auto mt-2 pt-2 border-t border-slate-100 px-1 space-y-1.5">
+      <div className="flex items-center justify-between">
+        {stages.map((st, idx) => {
+          const done = currentSection > st.num;
+          const active = currentSection === st.num;
+          return (
+            <React.Fragment key={st.num}>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div
+                  className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-bold transition-all ${
+                    done
+                      ? 'bg-[#0D9488] text-white'
+                      : active
+                      ? 'bg-[#4A90E2] text-white ring-2 sm:ring-4 ring-blue-100'
+                      : 'bg-slate-200 text-slate-500'
+                  }`}
+                >
+                  {done ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> : st.num}
+                </div>
+                <span
+                  className={`text-[11px] sm:text-xs font-semibold ${
+                    active
+                      ? 'text-[#4A90E2]'
+                      : done
+                      ? 'text-[#0D9488]'
+                      : 'text-slate-400'
+                  }`}
+                >
+                  <span className="sm:hidden">{st.shortLabel}</span>
+                  <span className="hidden sm:inline">{st.label}</span>
+                </span>
               </div>
-              <span
-                className={`text-[11px] sm:text-xs font-semibold ${
-                  active
-                    ? 'text-[#4A90E2]'
-                    : done
-                    ? 'text-[#0D9488]'
-                    : 'text-slate-400'
-                }`}
-              >
-                <span className="sm:hidden">{st.shortLabel}</span>
-                <span className="hidden sm:inline">{st.label}</span>
-              </span>
-            </div>
-            {idx < stages.length - 1 && (
-              <div
-                className={`flex-1 h-0.5 sm:h-1 mx-1.5 sm:mx-2 rounded-full transition-colors ${
-                  currentSection > st.num ? 'bg-[#0D9488]' : 'bg-slate-200'
-                }`}
-              />
-            )}
-          </React.Fragment>
-        );
-      })}
+              {idx < stages.length - 1 && (
+                <div
+                  className={`flex-1 h-0.5 sm:h-1 mx-1.5 sm:mx-2 rounded-full transition-colors ${
+                    currentSection > st.num ? 'bg-[#0D9488]' : 'bg-slate-200'
+                  }`}
+                />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+
+      {/* Live Mission Progress Bar */}
+      <div className="flex items-center gap-2">
+        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-[#4A90E2] to-[#0D9488] transition-all duration-500 rounded-full"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <span className="text-[10px] font-bold text-slate-500 shrink-0">
+          {completedDecisions}/12 ({pct}%)
+        </span>
+      </div>
     </div>
   );
 }
@@ -189,12 +218,14 @@ function TimerPill({ seconds, isGamified }) {
 
 function DashboardView({ dashboard, isGamified }) {
   const maxBar = Math.max(...dashboard.bars.map((b) => b.value), 1);
+  const [selectedBar, setSelectedBar] = useState(null);
+  const [selectedKpi, setSelectedKpi] = useState(null);
 
   return (
     <div
       className={
         isGamified
-          ? 'bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 mb-5 sm:mb-6'
+          ? 'bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-teal-200/80 mb-5 sm:mb-6'
           : 'border border-slate-300 p-3.5 sm:p-4 mb-5 sm:mb-6 bg-white'
       }
     >
@@ -202,34 +233,42 @@ function DashboardView({ dashboard, isGamified }) {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
           <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0D9488] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            Talvexo Live Analytics Terminal
+            Talvexo Interactive Analytics Terminal
           </span>
           <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-            FY Quarterly Feed
+            Tap any KPI or bar to inspect
           </span>
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-4 sm:mb-5">
-        {dashboard.kpis.map((kpi, idx) => (
-          <div
-            key={idx}
-            className={
-              isGamified
-                ? 'bg-gradient-to-br from-slate-50 to-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs flex sm:block items-center justify-between'
-                : 'border border-slate-300 p-3 bg-white flex sm:block items-center justify-between'
-            }
-          >
-            <div className="text-xs text-slate-600 font-medium">{kpi.label}</div>
+        {dashboard.kpis.map((kpi, idx) => {
+          const active = isGamified && selectedKpi === idx;
+          return (
             <div
-              className={`text-base sm:text-xl font-bold sm:mt-1 ${
-                isGamified ? 'text-[#0D9488]' : 'text-[#2C2C2C]'
-              }`}
+              key={idx}
+              onClick={() => isGamified && setSelectedKpi(active ? null : idx)}
+              className={
+                isGamified
+                  ? `bg-gradient-to-br from-slate-50 to-white border-2 rounded-xl p-3 sm:p-3.5 shadow-2xs flex sm:block items-center justify-between cursor-pointer transition ${
+                      active
+                        ? 'border-[#0D9488] ring-2 ring-teal-100 bg-teal-50/30'
+                        : 'border-slate-200 hover:border-teal-300'
+                    }`
+                  : 'border border-slate-300 p-3 bg-white flex sm:block items-center justify-between'
+              }
             >
-              {kpi.value}
+              <div className="text-xs text-slate-600 font-medium">{kpi.label}</div>
+              <div
+                className={`text-base sm:text-xl font-bold sm:mt-1 ${
+                  isGamified ? 'text-[#0D9488]' : 'text-[#2C2C2C]'
+                }`}
+              >
+                {kpi.value}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
@@ -240,14 +279,30 @@ function DashboardView({ dashboard, isGamified }) {
               : 'border border-slate-300 p-3'
           }
         >
-          <div className="text-xs sm:text-sm font-semibold mb-3 text-[#2C2C2C]">
-            {dashboard.barTitle}
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="text-xs sm:text-sm font-semibold text-[#2C2C2C]">
+              {dashboard.barTitle}
+            </div>
+            {isGamified && selectedBar && (
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-[#1E3A8A]">
+                {selectedBar.name}: ₹{selectedBar.value}L
+              </span>
+            )}
           </div>
           <div className="space-y-2.5">
             {dashboard.bars.map((item) => {
               const widthPct = Math.round((item.value / maxBar) * 100);
+              const isSelected = isGamified && selectedBar?.name === item.name;
               return (
-                <div key={item.name} className="flex items-center gap-2 text-xs">
+                <div
+                  key={item.name}
+                  onClick={() =>
+                    isGamified && setSelectedBar(isSelected ? null : item)
+                  }
+                  className={`flex items-center gap-2 text-xs rounded-lg p-1 -mx-1 transition ${
+                    isGamified ? 'cursor-pointer hover:bg-blue-50/60' : ''
+                  } ${isSelected ? 'bg-blue-50 ring-1 ring-blue-300' : ''}`}
+                >
                   <span className="w-14 sm:w-16 font-medium text-slate-700 shrink-0 truncate">
                     {item.name}
                   </span>
@@ -257,7 +312,9 @@ function DashboardView({ dashboard, isGamified }) {
                       style={{
                         width: `${widthPct}%`,
                         background: isGamified
-                          ? 'linear-gradient(90deg, #4A90E2, #0D9488)'
+                          ? isSelected
+                            ? 'linear-gradient(90deg, #F59E0B, #0D9488)'
+                            : 'linear-gradient(90deg, #4A90E2, #0D9488)'
                           : '#475569',
                       }}
                     />
@@ -404,6 +461,7 @@ function CandidateAssessment() {
 
   const [tokensLeft, setTokensLeft] = useState(INITIAL_INTEL_TOKENS);
   const [unlockedClues, setUnlockedClues] = useState({});
+  const [streak, setStreak] = useState(0);
 
   const [popup, setPopup] = useState(null);
   const [badgeTransitionSec, setBadgeTransitionSec] = useState(null);
@@ -439,6 +497,13 @@ function CandidateAssessment() {
       ? bank.section2
       : bank.section3;
 
+  // Live XP earned so far in Gamified mode
+  const liveXp = [1, 2, 3].reduce((acc, secNum) => {
+    const secVals = Object.values(answers[secNum] || {});
+    return acc + secVals.reduce((s, item) => s + (item.marks || 0), 0);
+  }, 0);
+  const liveRank = getLiveRank(liveXp);
+
   useEffect(() => {
     const styleId = 'talvexo-character-fx-style';
     if (!document.getElementById(styleId)) {
@@ -448,6 +513,10 @@ function CandidateAssessment() {
         @keyframes confettiFall {
           0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
           100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+        }
+        @keyframes popScale {
+          0% { transform: scale(0.92); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
         }
         .confetti-piece {
           position: absolute;
@@ -459,8 +528,12 @@ function CandidateAssessment() {
           animation-timing-function: ease-in;
           animation-fill-mode: forwards;
         }
+        .animate-pop {
+          animation: popScale 0.22s ease-out forwards;
+        }
         @media (prefers-reduced-motion: reduce) {
           .confetti-piece { animation: none; }
+          .animate-pop { animation: none; }
         }
       `;
       document.head.appendChild(style);
@@ -492,7 +565,7 @@ function CandidateAssessment() {
     if (!popup) return;
     const timeout = setTimeout(() => {
       proceedAfterPopup();
-    }, 2200);
+    }, 2000);
     return () => clearTimeout(timeout);
   }, [popup]);
 
@@ -546,6 +619,7 @@ function CandidateAssessment() {
             questionTimings,
             tokensLeft,
             unlockedClues,
+            streak,
             step: 'assessment',
             savedAt: Date.now(),
           })
@@ -570,6 +644,7 @@ function CandidateAssessment() {
     questionTimings,
     tokensLeft,
     unlockedClues,
+    streak,
   ]);
 
   useEffect(() => {
@@ -680,6 +755,7 @@ function CandidateAssessment() {
         : INITIAL_INTEL_TOKENS
     );
     setUnlockedClues(resumeOffer.unlockedClues || {});
+    setStreak(resumeOffer.streak || 0);
     setResumeOffer(null);
     setStep('assessment');
   }
@@ -721,6 +797,7 @@ function CandidateAssessment() {
     };
     setForm(cleanForm);
 
+    // 50% Gamified / 50% Traditional split
     const rand = Number(Math.random().toFixed(4));
     const assigned = rand < 0.5 ? 'Gamified' : 'Traditional';
     setRandomDecimal(rand);
@@ -735,6 +812,7 @@ function CandidateAssessment() {
     setQuestionTimings({});
     setTokensLeft(INITIAL_INTEL_TOKENS);
     setUnlockedClues({});
+    setStreak(0);
     advancingRef.current = false;
 
     if (assigned === 'Gamified') {
@@ -817,23 +895,36 @@ function CandidateAssessment() {
 
     let message = '';
     let tone = 'good';
+    let nextStreak = streak;
+
     if (opt.marks === 4 || (section < 3 && opt.marks === 2)) {
       safePlaySound('playSuccess');
       message = 'Spot on! Solid business reasoning.';
       tone = 'good';
+      nextStreak = streak + 1;
     } else if (section === 3 && opt.marks === 2) {
       safePlaySound('playNeutral');
       message =
         'A cautious call—compliant, though there may be a stronger commercial balance.';
       tone = 'mid';
+      nextStreak = 0;
     } else {
       safePlaySound('playNeutral');
       message =
         'Oops, not quite! Think carefully about the numbers and company policy—better luck on the next one!';
       tone = 'low';
+      nextStreak = 0;
     }
 
-    setPopup({ speaker, message, tone });
+    setStreak(nextStreak);
+    setPopup({
+      speaker,
+      message,
+      tone,
+      xpEarned: opt.marks || 0,
+      streakCount: nextStreak,
+      isCompliance: section === 3,
+    });
   }
 
   function handleTraditionalSectionSubmit(e) {
@@ -1122,7 +1213,7 @@ function CandidateAssessment() {
               : 'bg-white border-slate-300'
           }`}
         >
-          <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+          <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               {isGamified && (
                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-[#4A90E2] to-[#0D9488] text-white font-bold text-xs sm:text-sm flex items-center justify-center shadow-2xs shrink-0">
@@ -1130,8 +1221,17 @@ function CandidateAssessment() {
                 </div>
               )}
               <div className="min-w-0">
-                <div className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
-                  {form.full_name}
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+                    {form.full_name}
+                  </span>
+                  {isGamified && (
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded border ${liveRank.color}`}
+                    >
+                      {liveRank.label}
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-[#2C2C2C] truncate">
                   Role: {roleTitle}
@@ -1140,19 +1240,38 @@ function CandidateAssessment() {
             </div>
 
             {step === 'assessment' && (
-              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {isGamified && (
+                  <div
+                    title="Career XP earned across decisions"
+                    className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-extrabold border-2 bg-blue-50 border-blue-300 text-[#1E3A8A]"
+                  >
+                    <Zap className="w-3.5 h-3.5 text-[#4A90E2] shrink-0" />
+                    <span>{liveXp} XP</span>
+                  </div>
+                )}
+
+                {isGamified && streak >= 2 && (
+                  <div
+                    title="Consecutive optimal decisions!"
+                    className="inline-flex items-center gap-0.5 px-2 py-1 sm:py-1.5 rounded-full text-xs font-extrabold border-2 bg-orange-50 border-orange-400 text-orange-700 animate-pulse"
+                  >
+                    <Flame className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                    <span>{streak}x</span>
+                  </div>
+                )}
+
                 {isGamified && (
                   <div
                     title="Limited resource: spend 1 token on any question to reveal an analyst clue"
-                    className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-bold border-2 transition ${
+                    className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-bold border-2 transition ${
                       tokensLeft > 0
                         ? 'bg-amber-50 border-amber-400 text-amber-900'
                         : 'bg-slate-100 border-slate-300 text-slate-500'
                     }`}
                   >
-                    <Coins className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
+                    <Coins className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span>
-                      <span className="hidden xs:inline">Tokens: </span>
                       {tokensLeft}/{INITIAL_INTEL_TOKENS}
                     </span>
                   </div>
@@ -1180,7 +1299,11 @@ function CandidateAssessment() {
           {step === 'assessment' && (
             <div className="max-w-4xl mx-auto">
               {isGamified ? (
-                <MissionRoadmap currentSection={section} />
+                <MissionRoadmap
+                  currentSection={section}
+                  qIndex={qIndex}
+                  totalInSec={currentQuestions.length}
+                />
               ) : (
                 <div className="text-xs font-medium text-slate-600 mt-1.5">
                   Section {section} of 3 — {bank.sectionTitles[section]}
@@ -1191,23 +1314,68 @@ function CandidateAssessment() {
         </header>
       )}
 
-     {/* MOBILE-FRIENDLY CENTERED CHARACTER FEEDBACK MODAL */}
+      {/* COLOR-CODED CHARACTER FEEDBACK MODAL (NO BUTTON, AUTO-ADVANCES IN 2S) */}
       {isGamified && popup && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white border-2 border-[#0D9488] rounded-2xl p-5 sm:p-6 shadow-2xl w-full max-w-md space-y-4">
-            <div className="flex items-center gap-3.5">
-              <CharacterAvatar char={popup.speaker} size="md" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold uppercase tracking-wide text-[#0D9488]">
-                  {popup.speaker.name}
+          <div
+            className={`animate-pop bg-white rounded-2xl p-5 sm:p-6 shadow-2xl w-full max-w-md space-y-4 border-[3px] ${
+              popup.tone === 'good'
+                ? 'border-emerald-500'
+                : popup.tone === 'mid'
+                ? 'border-amber-400'
+                : 'border-rose-400'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <CharacterAvatar char={popup.speaker} size="md" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold uppercase tracking-wide text-[#0D9488] truncate">
+                    {popup.speaker.name}
+                  </div>
+                  <div className="text-xs text-slate-500 font-medium truncate">
+                    {popup.speaker.role}
+                  </div>
                 </div>
-                <div className="text-xs text-slate-500 font-medium">
-                  {popup.speaker.role}
-                </div>
+              </div>
+
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-extrabold shadow-2xs ${
+                    popup.tone === 'good'
+                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                      : popup.tone === 'mid'
+                      ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                      : 'bg-rose-100 text-rose-800 border border-rose-300'
+                  }`}
+                >
+                  +{popup.xpEarned} XP
+                </span>
+
+                {popup.streakCount >= 2 && (
+                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
+                    <Flame className="w-3 h-3 text-orange-600" />
+                    {popup.streakCount}x Streak!
+                  </span>
+                )}
+
+                {popup.isCompliance && (
+                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider uppercase bg-slate-800 text-amber-300">
+                    CASE LOGGED
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-[#2C2C2C] leading-relaxed">
+            <div
+              className={`p-3.5 rounded-xl border text-sm font-medium text-[#2C2C2C] leading-relaxed ${
+                popup.tone === 'good'
+                  ? 'bg-emerald-50/60 border-emerald-200'
+                  : popup.tone === 'mid'
+                  ? 'bg-amber-50/60 border-amber-200'
+                  : 'bg-rose-50/60 border-rose-200'
+              }`}
+            >
               “{popup.message}”
             </div>
           </div>
@@ -1590,14 +1758,15 @@ function CandidateAssessment() {
               <Coins className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-xs sm:text-sm text-amber-950 leading-relaxed">
                 <span className="font-bold">
-                  Limited Resource Rule (4 Intel Tokens):
+                  Intel Scanner Power-Ups (4 Tokens):
                 </span>{' '}
                 You start with{' '}
                 <span className="font-bold">4 Intel Tokens</span> across all 12
-                decisions. On any tough question, you can spend{' '}
-                <span className="font-bold">1 Intel Token</span> to unlock an
-                analyst clue from Rohan or Ananya. Once spent, tokens do not
-                replenish—budget them strategically!
+                decisions. Earn{' '}
+                <span className="font-bold">Career XP & Streak Bonuses</span>{' '}
+                for strong calls, and spend{' '}
+                <span className="font-bold">1 Intel Token</span> on tough
+                scenarios to decrypt an analyst clue from Rohan or Ananya!
               </div>
             </div>
 
@@ -1696,16 +1865,43 @@ function CandidateAssessment() {
           )}
 
           {currentQuestions[qIndex] && (
-            <div className="bg-white rounded-2xl p-4 sm:p-8 shadow-md border border-slate-200">
+            <div
+              className={`bg-white rounded-2xl p-4 sm:p-8 shadow-md border-2 ${
+                section === 1
+                  ? 'border-blue-200/80'
+                  : section === 2
+                  ? 'border-teal-200/80'
+                  : 'border-amber-300/80'
+              }`}
+            >
+              {/* WORKPLACE SIMULATOR HEADER BAR */}
+              {section === 1 && (
+                <div className="mb-4 p-3 rounded-xl bg-blue-50/80 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A]">
+                    <MessageSquare className="w-4 h-4 text-[#4A90E2] shrink-0" />
+                    <span>
+                      TEAM BRIEF THREAD •{' '}
+                      {activeStream === 'Finance'
+                        ? 'Rohan Mehta (VP Finance)'
+                        : 'Rohan Sharma (Regional Sales Lead)'}
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                    <Radio className="w-3 h-3 text-emerald-600 animate-pulse" />
+                    Live Desk
+                  </span>
+                </div>
+              )}
+
               {section === 3 && (
                 <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
-                    <MailWarning className="w-4 h-4 text-amber-600 shrink-0" />
+                    <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
                     <span>
-                      PRIORITY MEMO • {currentQuestions[qIndex].tag}
+                      COMPLIANCE CASE TICKET • {currentQuestions[qIndex].tag}
                     </span>
                   </div>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-200/70 text-amber-900 shrink-0">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 shrink-0">
                     Action Required
                   </span>
                 </div>
@@ -1743,12 +1939,15 @@ function CandidateAssessment() {
                 {currentQuestions[qIndex].question}
               </h3>
 
+              {/* INTEL SCANNER POWER-UP */}
               <div className="mt-4">
                 {unlockedClues[currentQuestions[qIndex].id] ? (
-                  <div className="p-3.5 rounded-xl bg-amber-50/90 border border-amber-300 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 leading-relaxed">
+                  <div className="animate-pop p-3.5 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-300 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 leading-relaxed shadow-2xs">
                     <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold">Unlocked Analyst Clue: </span>
+                      <span className="font-extrabold uppercase text-[11px] tracking-wider text-amber-800 block mb-0.5">
+                        Decrypted Analyst Intel
+                      </span>
                       {currentQuestions[qIndex].clue}
                     </div>
                   </div>
@@ -1757,21 +1956,29 @@ function CandidateAssessment() {
                     type="button"
                     disabled={tokensLeft <= 0 || Boolean(popup)}
                     onClick={() => handleUnlockClue(currentQuestions[qIndex].id)}
-                    className={`w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-semibold border transition ${
+                    className={`w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold border-2 transition ${
                       tokensLeft > 0
-                        ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
+                        ? 'bg-amber-50 hover:bg-amber-100 border-amber-400 text-amber-950 shadow-2xs'
                         : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                   >
-                    <Coins className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <Coins className="w-4 h-4 text-amber-600 shrink-0" />
                     {tokensLeft > 0
-                      ? `Spend 1 Intel Token to Reveal Clue (${tokensLeft} left)`
+                      ? `Activate Intel Scanner (1 Token • ${tokensLeft} left)`
                       : '0 Intel Tokens Remaining'}
                   </button>
                 )}
               </div>
 
+              {/* ACTION RESPONSE CARDS */}
               <div className="mt-5 space-y-3">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  {section === 1
+                    ? 'Select Your Reply to Send:'
+                    : section === 2
+                    ? 'Submit Your Analytical Finding:'
+                    : 'Issue Your Compliance Ruling:'}
+                </div>
                 {currentQuestions[qIndex].options.map((opt) => {
                   const isPicked =
                     answers[section]?.[currentQuestions[qIndex].id]?.selected ===
@@ -1783,17 +1990,17 @@ function CandidateAssessment() {
                       type="button"
                       disabled={Boolean(popup)}
                       onClick={() => handleGamifiedAnswer(opt)}
-                      className={`w-full min-h-[54px] text-left p-3.5 sm:p-4 transition-all flex items-start gap-3 sm:gap-3.5 rounded-xl border-2 active:scale-[0.99] cursor-pointer ${
+                      className={`w-full min-h-[54px] text-left p-3.5 sm:p-4 transition-all flex items-start gap-3 sm:gap-3.5 rounded-xl border-2 active:scale-[0.99] cursor-pointer group ${
                         isPicked
                           ? 'border-[#0D9488] bg-teal-50/70 ring-2 ring-teal-200'
-                          : 'border-slate-200 hover:border-[#4A90E2] hover:bg-blue-50/30'
+                          : 'border-slate-200 hover:border-[#4A90E2] hover:bg-blue-50/40'
                       }`}
                     >
                       <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 transition ${
                           isPicked
                             ? 'bg-[#0D9488] text-white'
-                            : 'bg-slate-100 text-[#2C2C2C]'
+                            : 'bg-slate-100 text-[#2C2C2C] group-hover:bg-[#4A90E2] group-hover:text-white'
                         }`}
                       >
                         {opt.id}
@@ -1807,7 +2014,7 @@ function CandidateAssessment() {
               </div>
 
               <div className="mt-4 text-[11px] text-slate-400 text-right hidden sm:block">
-                Tip: You can also press keys A, B, or C to select
+                Shortcut: Press A, B, or C to lock in your move
               </div>
             </div>
           )}
@@ -1899,12 +2106,12 @@ function CandidateAssessment() {
       {isGamified && step === 'badge_transition' && badgeTransitionSec && (
         <main className="min-h-[75vh] flex items-center justify-center px-4 sm:px-5 bg-[#FFD93D]/20 relative">
           <CssConfetti count={20} />
-          <div className="max-w-md w-full bg-white rounded-2xl p-6 sm:p-8 text-center shadow-xl border-2 border-[#FFD93D] animate-badge relative z-10">
+          <div className="max-w-md w-full bg-white rounded-2xl p-6 sm:p-8 text-center shadow-xl border-2 border-[#FFD93D] animate-pop relative z-10">
             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#FFD93D] to-[#F59E0B] text-white flex items-center justify-center mx-auto mb-4 shadow-md">
               <Award className="w-8 h-8" />
             </div>
             <div className="text-xs font-bold uppercase tracking-wider text-[#0D9488]">
-              Challenge {badgeTransitionSec} Cleared
+              Challenge {badgeTransitionSec} Cleared • {liveXp} XP Earned
             </div>
             <h2 className="text-xl sm:text-2xl font-bold mt-1">
               {bank.sectionBadges[badgeTransitionSec].title}
@@ -2086,7 +2293,7 @@ function CandidateAssessment() {
             return (
               <div className="bg-white rounded-2xl p-5 sm:p-8 shadow-lg border border-slate-200 text-center relative z-10">
                 <div
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto text-white shadow-md animate-badge"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto text-white shadow-md animate-pop"
                   style={{ backgroundColor: tier.color }}
                 >
                   <Award className="w-8 h-8 sm:w-10 sm:h-10" />
@@ -2106,9 +2313,9 @@ function CandidateAssessment() {
                 </p>
 
                 <div className="mt-6 p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200">
-                  <div className="text-xs text-slate-500">Total Score</div>
+                  <div className="text-xs text-slate-500">Total Career XP</div>
                   <div className="text-3xl font-bold text-[#2C2C2C]">
-                    {total} <span className="text-base font-normal">/ 30</span>
+                    {total} <span className="text-base font-normal">/ 30 XP</span>
                   </div>
                   <div className="text-xs text-amber-800 font-semibold mt-1">
                     Intel Tokens Used: {INITIAL_INTEL_TOKENS - tokensLeft} of{' '}
@@ -2119,7 +2326,7 @@ function CandidateAssessment() {
                     <div>
                       <div className="flex justify-between font-semibold mb-1">
                         <span>Challenge 1: Aptitude</span>
-                        <span>{s1} / 8</span>
+                        <span>{s1} / 8 XP</span>
                       </div>
                       <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div
@@ -2131,7 +2338,7 @@ function CandidateAssessment() {
                     <div>
                       <div className="flex justify-between font-semibold mb-1">
                         <span>Challenge 2: Data & Domain</span>
-                        <span>{s2} / 10</span>
+                        <span>{s2} / 10 XP</span>
                       </div>
                       <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div
@@ -2143,7 +2350,7 @@ function CandidateAssessment() {
                     <div>
                       <div className="flex justify-between font-semibold mb-1">
                         <span>Challenge 3: Integrity & Ethics</span>
-                        <span>{s3} / 12</span>
+                        <span>{s3} / 12 XP</span>
                       </div>
                       <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div
@@ -2229,7 +2436,7 @@ function AdminPanel() {
   const [modeFilter, setModeFilter] = useState('All');
   const [streamFilter, setStreamFilter] = useState('All');
 
-  const [editingCell, setEditingCell] = useState(null); // { id, field }
+  const [editingCell, setEditingCell] = useState(null);
   const [editValue, setEditValue] = useState('');
   const [savingCell, setSavingCell] = useState(false);
   const [saveBanner, setSaveBanner] = useState('');
@@ -2322,7 +2529,13 @@ function AdminPanel() {
     setEditingCell(null);
   }
 
-  function renderEditableCell(row, field, displayNode, inputType = 'text', options = null) {
+  function renderEditableCell(
+    row,
+    field,
+    displayNode,
+    inputType = 'text',
+    options = null
+  ) {
     const isEditing =
       editingCell && editingCell.id === row.id && editingCell.field === field;
 
@@ -2687,7 +2900,7 @@ function AdminPanel() {
                 {filtered.map((r) => (
                   <tr key={r.id} className="border-b border-slate-100">
                     <td className="p-3 font-medium">
-                      {renderEditableCell(rowOr(r), 'full_name', r.full_name)}
+                      {renderEditableCell(r, 'full_name', r.full_name)}
                     </td>
                     <td className="p-3">
                       {renderEditableCell(r, 'stream', r.stream, 'text', [
@@ -2788,8 +3001,4 @@ function AdminPanel() {
       </main>
     </div>
   );
-}
-
-function rowOr(r) {
-  return r;
 }
