@@ -3,7 +3,6 @@ export const SECTION_TIMERS = {
   2: 8 * 60, // 8 minutes (480 seconds)
   3: 6 * 60, // 6 minutes (360 seconds)
 };
-
 export const INITIAL_INTEL_TOKENS = 4;
 
 export const CHARACTERS = {
