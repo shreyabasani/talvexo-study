@@ -617,7 +617,6 @@ export const QUESTION_BANK = {
       },
     ],
   },
-},
   HR: {
     sectionTitles: {
       1: 'Workplace Coordination & People Ops',
