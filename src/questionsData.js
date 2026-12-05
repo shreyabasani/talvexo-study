@@ -33,6 +33,13 @@ export const CHARACTERS = {
     intro:
       'We are at a critical point for working capital and CapEx allocation. Walk me through your analytical reasoning.',
   },
+   rohanHR: {
+    name: 'Rohan Nair',
+    role: 'HR Operations Lead',
+    intro:
+      'Welcome to the People & Operations desk! Let us handle onboarding schedules, hiring pipelines, and team coordination.',
+  },
+
   ananya: {
     name: 'Ananya Iyer',
     role: 'Ethics & Compliance Lead',
@@ -612,6 +619,276 @@ export const QUESTION_BANK = {
     ],
   },
 };
+  HR: {
+    sectionTitles: {
+      1: 'Workplace Coordination & People Ops',
+      2: 'People & Hiring Snapshot',
+      3: 'Workplace Integrity & Employee Relations',
+    },
+    sectionBadges: {
+      1: {
+        title: 'People Ops Coordinator',
+        desc: 'Smoothly handled onboarding batches, offer tracking, and interview scheduling.',
+      },
+      2: {
+        title: 'Talent Insights Specialist',
+        desc: 'Interpreted workforce headcount and hiring pipeline snapshots with clarity.',
+      },
+      3: {
+        title: 'Fairness & Culture Champion',
+        desc: 'Upheld confidentiality, bias-free hiring, and constructive employee relations.',
+      },
+    },
+    dashboard: {
+      type: 'hr',
+      unitPrefix: '',
+      unitSuffix: '',
+      kpis: [
+        { label: 'Total Employees', value: '120' },
+        { label: 'Monthly Attendance', value: '94%' },
+        { label: 'Open Campus Roles', value: '8' },
+      ],
+      barTitle: 'Department Headcount (Staff)',
+      bars: [
+        { name: 'Sales', value: 45 },
+        { name: 'Operations', value: 35 },
+        { name: 'Tech', value: 25 },
+        { name: 'HR & Admin', value: 15 },
+      ],
+      segmentsTitle: 'Hiring Pipeline Breakdown',
+      segments: [
+        { name: 'Applications Screened', pct: 60 },
+        { name: 'Interviews Scheduled', pct: 25 },
+        { name: 'Offers Rolled Out', pct: 15 },
+      ],
+    },
+    section1: [
+      {
+        id: 'hr_s1_q1',
+        tag: 'Onboarding Ops',
+        briefStats: ['18 New Trainees', 'Max 6 per Batch'],
+        question:
+          '18 new management trainees are joining on Monday. Each orientation batch can accommodate 6 trainees in the conference room. How many batches are needed so everyone completes orientation on Day 1?',
+        clue: 'Divide total new joiners (18) by the maximum room capacity per batch (6).',
+        options: [
+          { id: 'A', text: '2 batches', marks: 0 },
+          { id: 'B', text: '3 batches', marks: 2 },
+          { id: 'C', text: '4 batches', marks: 0 },
+        ],
+      },
+      {
+        id: 'hr_s1_q2',
+        tag: 'Campus Hiring',
+        briefStats: ['20 Offers Sent', '15 Accepted • 2 Declined'],
+        question:
+          'Out of 20 campus offers rolled out last week, 15 candidates have accepted and 2 have declined. How many candidates still need a follow-up call before Friday?',
+        clue: 'Subtract both accepted (15) and declined (2) offers from the 20 total offers.',
+        options: [
+          { id: 'A', text: '3 candidates', marks: 2 },
+          { id: 'B', text: '5 candidates', marks: 0 },
+          { id: 'C', text: '7 candidates', marks: 0 },
+        ],
+      },
+      {
+        id: 'hr_s1_q3',
+        tag: 'HR Policy',
+        briefStats: ['2 Casual Leaves / Month', '1 Used in Jan • 0 in Feb'],
+        question:
+          'An employee receives 2 casual leaves per month. If they took 1 leave in January and 0 leaves in February, how many casual leaves do they have available at the start of March?',
+        clue: 'Total earned in Jan & Feb is 4 leaves; subtract the 1 leave already taken.',
+        options: [
+          { id: 'A', text: '2 leaves', marks: 0 },
+          { id: 'B', text: '3 leaves', marks: 2 },
+          { id: 'C', text: '4 leaves', marks: 0 },
+        ],
+      },
+      {
+        id: 'hr_s1_q4',
+        tag: 'Interview Coordination',
+        briefStats: ['Start: 10:00 AM', '4 Slots × 20m + 10m Buffer'],
+        question:
+          'You need to schedule 4 back-to-back candidate interviews starting at 10:00 AM. Each interview lasts 20 minutes, with a 10-minute buffer between interviews. What time will the 4th interview finish?',
+        clue: '4 interviews (80 mins) + 3 gaps between them (30 mins) = 110 minutes total after 10:00 AM.',
+        options: [
+          { id: 'A', text: '11:40 AM', marks: 0 },
+          { id: 'B', text: '11:50 AM', marks: 2 },
+          { id: 'C', text: '12:00 PM', marks: 0 },
+        ],
+      },
+    ],
+    section2: [
+      {
+        id: 'hr_s2_q1',
+        tag: 'Workforce Overview',
+        question:
+          'Looking at the Department Headcount snapshot above, which department currently has the largest team size?',
+        clue: 'Compare the four department bars—Sales stands at 45 employees.',
+        options: [
+          { id: 'A', text: 'Operations', marks: 0 },
+          { id: 'B', text: 'Sales', marks: 2.5 },
+          { id: 'C', text: 'Tech', marks: 0 },
+        ],
+      },
+      {
+        id: 'hr_s2_q2',
+        tag: 'Talent Acquisition',
+        question:
+          'Most candidates in the hiring pipeline are in the "Applications Screened" stage (60%), while only 25% have interviews scheduled. What is the best immediate step for the HR team?',
+        clue: 'Focus on moving shortlisted candidates from screening into active interview slots.',
+        options: [
+          {
+            id: 'A',
+            text: 'Pause all job postings immediately',
+            marks: 0,
+          },
+          {
+            id: 'B',
+            text: 'Coordinate with hiring managers to schedule interviews for shortlisted candidates',
+            marks: 2.5,
+          },
+          {
+            id: 'C',
+            text: 'Send offer letters before conducting interviews',
+            marks: 0,
+          },
+        ],
+      },
+      {
+        id: 'hr_s2_q3',
+        tag: 'Employee Relations',
+        question:
+          'Operations has 35 employees and noticed a slight drop in weekly team check-ins this month. What is the most constructive first step for an HR Executive?',
+        clue: 'Start by listening to the team lead before issuing strict warnings.',
+        options: [
+          {
+            id: 'A',
+            text: 'Hold a quick pulse check-in with the team lead to understand workload or scheduling challenges',
+            marks: 2.5,
+          },
+          {
+            id: 'B',
+            text: 'Issue formal warning letters to all 35 employees',
+            marks: 0,
+          },
+          {
+            id: 'C',
+            text: 'Ignore it until the annual appraisal cycle',
+            marks: 0,
+          },
+        ],
+      },
+      {
+        id: 'hr_s2_q4',
+        tag: 'Resource Support',
+        question:
+          'HR & Admin currently has 15 staff members, and 3 interns are joining next week to help with campus onboarding. How many total people will be working in HR & Admin next week?',
+        clue: 'Add the 3 incoming interns to the existing 15 HR & Admin staff.',
+        options: [
+          { id: 'A', text: '12', marks: 0 },
+          { id: 'B', text: '15', marks: 0 },
+          { id: 'C', text: '18', marks: 2.5 },
+        ],
+      },
+    ],
+    section3: [
+      {
+        id: 'hr_s3_q1',
+        tag: 'Data Privacy',
+        question:
+          'A friend from another department asks you to share the salary details of a newly hired colleague out of curiosity. How should you respond?',
+        clue: 'Employee compensation records are strictly confidential in HR.',
+        options: [
+          {
+            id: 'A',
+            text: 'Share an approximate figure verbally so there is no written record',
+            marks: 0,
+          },
+          {
+            id: 'B',
+            text: 'Politely decline and explain that employee salary details are confidential',
+            marks: 3,
+          },
+          {
+            id: 'C',
+            text: 'Tell them to check with the payroll clerk directly',
+            marks: 1,
+          },
+        ],
+      },
+      {
+        id: 'hr_s3_q2',
+        tag: 'Bias-Free Hiring',
+        question:
+          'During a campus interview debrief, a panelist wants to reject a strong candidate solely because they come from a non-metro city. What should you do as the HR representative?',
+        clue: 'Selection decisions must be based on role competencies and structured rubric scores.',
+        options: [
+          {
+            id: 'A',
+            text: "Bring the discussion back to the candidate's rubric scores and communication skills",
+            marks: 3,
+          },
+          {
+            id: 'B',
+            text: "Quietly accept the panelist's preference to avoid disagreement",
+            marks: 0,
+          },
+          {
+            id: 'C',
+            text: 'Put the candidate on hold without sharing feedback',
+            marks: 1,
+          },
+        ],
+      },
+      {
+        id: 'hr_s3_q3',
+        tag: 'Candidate Experience',
+        question:
+          'Due to an email glitch, two candidates were accidentally given the same 2:00 PM interview slot. Both have arrived on time. What is the best action?',
+        clue: 'Acknowledge the mistake transparently and arrange a smooth, respectful solution for both candidates.',
+        options: [
+          {
+            id: 'A',
+            text: 'Apologize sincerely, arrange a second panelist if available, or offer one candidate a priority slot with refreshments',
+            marks: 3,
+          },
+          {
+            id: 'B',
+            text: 'Ask one candidate to go home and reapply next month',
+            marks: 0,
+          },
+          {
+            id: 'C',
+            text: 'Let both candidates wait in the lobby without explaining why',
+            marks: 1,
+          },
+        ],
+      },
+      {
+        id: 'hr_s3_q4',
+        tag: 'Employee Relations',
+        question:
+          'Two junior associates approach you separately complaining about overlapping responsibilities on a shared event. How should you handle this?',
+        clue: 'Facilitate a calm joint conversation to clarify role ownership.',
+        options: [
+          {
+            id: 'A',
+            text: 'Bring both associates together to clearly map out who owns each task',
+            marks: 3,
+          },
+          {
+            id: 'B',
+            text: 'Agree with whoever spoke to you first and blame the other person',
+            marks: 0,
+          },
+          {
+            id: 'C',
+            text: 'Cancel the event so neither of them has to work together',
+            marks: 1,
+          },
+        ],
+      },
+    ],
+  },
 
 export const SURVEY_ITEMS = [
   {
