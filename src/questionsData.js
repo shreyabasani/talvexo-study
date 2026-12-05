@@ -3,6 +3,7 @@ export const SECTION_TIMERS = {
   2: 8 * 60, // 8 minutes (480 seconds)
   3: 6 * 60, // 6 minutes (360 seconds)
 };
+
 export const INITIAL_INTEL_TOKENS = 4;
 
 export const CHARACTERS = {
@@ -15,6 +16,8 @@ export const CHARACTERS = {
       'Welcome to Talvexo! Today you face three real-world business challenges: Challenge 1 tests Marketing & Growth Aptitude, Challenge 2 tests Regional Sales & Brand Data Interpretation, and Challenge 3 tests Commercial Integrity & Sales Ethics. You have been allocated 4 Intel Tokens for the entire simulation—spend them wisely to unlock analyst clues on tough calls!',
     welcomeFinance:
       'Welcome to Talvexo! Today you face three real-world business challenges: Challenge 1 tests Financial & Margin Aptitude, Challenge 2 tests P&L & Liquidity Data Interpretation, and Challenge 3 tests Financial Governance & Reporting Ethics. You have been allocated 4 Intel Tokens for the entire simulation—spend them wisely to unlock analyst clues on tough calls!',
+    welcomeHR:
+      "Welcome to Talvexo's People & Culture team! Today you face three practical workplace challenges: Challenge 1 covers Workplace Coordination & People Ops, Challenge 2 covers People & Hiring Snapshots, and Challenge 3 covers Workplace Integrity & Employee Relations. You have 4 Intel Tokens for the entire simulation—spend them wisely to unlock clues on tough calls!",
   },
   rohanMarketing: {
     name: 'Rohan Mehta',
@@ -32,13 +35,14 @@ export const CHARACTERS = {
     intro:
       'We are at a critical point for working capital and CapEx allocation. Walk me through your analytical reasoning.',
   },
-   rohanHR: {
+  rohanHR: {
     name: 'Rohan Nair',
     role: 'HR Operations Lead',
+    color: '#4A90E2',
+    initials: 'RN',
     intro:
       'Welcome to the People & Operations desk! Let us handle onboarding schedules, hiring pipelines, and team coordination.',
   },
-
   ananya: {
     name: 'Ananya Iyer',
     role: 'Ethics & Compliance Lead',
@@ -321,7 +325,6 @@ export const QUESTION_BANK = {
       },
     ],
   },
-
   Finance: {
     roleTitle: 'Financial Analyst',
     sectionTitles: {
@@ -380,7 +383,11 @@ export const QUESTION_BANK = {
         options: [
           { id: 'A', text: 'SKU A (₹60/hr)', marks: 0 },
           { id: 'B', text: 'SKU B (₹72/hr)', marks: 2 },
-          { id: 'C', text: 'Both yield identical contribution per machine hour', marks: 0 },
+          {
+            id: 'C',
+            text: 'Both yield identical contribution per machine hour',
+            marks: 0,
+          },
         ],
       },
       {
@@ -409,7 +416,11 @@ export const QUESTION_BANK = {
       pnlTitle: 'Comparative P&L Summary (Q3 vs. Q4)',
       pnlRows: [
         { metric: 'Revenue', q3: '₹580.0L', q4: '₹620.0L (+6.9%)' },
-        { metric: 'Cost of Goods Sold (COGS)', q3: '₹348.0L (60%)', q4: '₹390.6L (63%)' },
+        {
+          metric: 'Cost of Goods Sold (COGS)',
+          q3: '₹348.0L (60%)',
+          q4: '₹390.6L (63%)',
+        },
         { metric: 'Gross Profit', q3: '₹232.0L (40%)', q4: '₹229.4L (37%)' },
         { metric: 'Operating Expenses (OpEx)', q3: '₹145.0L', q4: '₹148.8L' },
         { metric: 'Net Profit', q3: '₹87.0L (15%)', q4: '₹80.6L (13%)' },
@@ -618,6 +629,7 @@ export const QUESTION_BANK = {
     ],
   },
   HR: {
+    roleTitle: 'HR Executive',
     sectionTitles: {
       1: 'Workplace Coordination & People Ops',
       2: 'People & Hiring Snapshot',
@@ -887,6 +899,7 @@ export const QUESTION_BANK = {
       },
     ],
   },
+};
 
 export const SURVEY_ITEMS = [
   {
