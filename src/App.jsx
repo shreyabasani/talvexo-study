@@ -19,7 +19,9 @@ import {
   Zap,
   MessageSquare,
   Radio,
-  ShieldAlert,
+  Mail,
+  Send,
+  AlertCircle,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { soundEngine } from './sound';
@@ -36,7 +38,7 @@ import priyaImg from '../Priya.jpeg';
 import rohanImg from '../Rohan.jpeg';
 import ananyaImg from '../Ananya.jpeg';
 
-const STORAGE_KEY = 'talvexo_assessment_progress_v6';
+const STORAGE_KEY = 'talvexo_assessment_progress_v7';
 const ADMIN_PASSWORD = 'Admin@2025';
 
 function formatTime(secs) {
@@ -59,7 +61,7 @@ function getLiveRank(xp) {
   if (xp >= 22)
     return {
       label: 'Lead Strategist',
-      color: 'text-amber-600 bg-amber-50 border-amber-300',
+      color: 'text-amber-700 bg-amber-50 border-amber-300',
     };
   if (xp >= 10)
     return {
@@ -136,18 +138,21 @@ function CssConfetti({ count = 24 }) {
   );
 }
 
-function MissionRoadmap({ currentSection, qIndex }) {
+function MissionRoadmap({ currentSection, qIndex, totalInSec }) {
   const stages = [
     { num: 1, shortLabel: '1. Briefs', label: '1. Executive Briefs' },
     { num: 2, shortLabel: '2. Data', label: '2. Analytics Terminal' },
     { num: 3, shortLabel: '3. Ethics', label: '3. Compliance Desk' },
   ];
 
-  const completedDecisions = (currentSection - 1) * 4 + qIndex;
-  const pct = Math.min(100, Math.round((completedDecisions / 12) * 100));
+  const safeTotal = Math.max(1, totalInSec || 4);
+  const challengePct = Math.min(
+    100,
+    Math.round(((qIndex + 1) / safeTotal) * 100)
+  );
 
   return (
-    <div className="max-w-xl mx-auto mt-2 pt-2 border-t border-slate-100 px-1 space-y-1.5">
+    <div className="max-w-xl mx-auto mt-2 pt-2 border-t border-slate-100 px-1 space-y-2">
       <div className="flex items-center justify-between">
         {stages.map((st, idx) => {
           const done = currentSection > st.num;
@@ -195,15 +200,16 @@ function MissionRoadmap({ currentSection, qIndex }) {
         })}
       </div>
 
-      <div className="flex items-center gap-2">
-        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+      {/* Smooth Challenge Fill Progress Bar with Glow */}
+      <div className="flex items-center gap-2.5">
+        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden p-[1px]">
           <div
-            className="h-full bg-gradient-to-r from-[#4A90E2] to-[#0D9488] transition-all duration-500 rounded-full"
-            style={{ width: `${pct}%` }}
+            className="h-full bg-gradient-to-r from-[#4A90E2] via-[#0D9488] to-emerald-400 transition-all duration-500 ease-out rounded-full shadow-[0_0_8px_rgba(13,148,136,0.45)]"
+            style={{ width: `${challengePct}%` }}
           />
         </div>
-        <span className="text-[10px] font-bold text-slate-500 shrink-0">
-          {completedDecisions}/12 ({pct}%)
+        <span className="text-[10px] font-extrabold text-[#0D9488] shrink-0">
+          Decision {qIndex + 1} of {safeTotal} ({challengePct}%)
         </span>
       </div>
     </div>
@@ -237,8 +243,7 @@ function TimerPill({ seconds, isGamified }) {
 
 function DashboardView({ dashboard, isGamified }) {
   const maxBar = Math.max(...dashboard.bars.map((b) => b.value), 1);
-  const [selectedBar, setSelectedBar] = useState(null);
-  const [selectedKpi, setSelectedKpi] = useState(null);
+  const [terminalTab, setTerminalTab] = useState('all'); // 'all' | 'kpis' | 'charts'
 
   const unitPrefix =
     dashboard.unitPrefix !== undefined ? dashboard.unitPrefix : '₹';
@@ -254,31 +259,44 @@ function DashboardView({ dashboard, isGamified }) {
       }
     >
       {isGamified && (
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-2.5 border-b border-slate-100">
           <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0D9488] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            Talvexo Interactive Operations Terminal
+            Talvexo Analytics Terminal
           </span>
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Tap any KPI or bar to inspect
-          </span>
+
+          {/* Interactive Metric Filter Tabs */}
+          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+            {[
+              { id: 'all', label: 'All Metrics' },
+              { id: 'kpis', label: 'KPI Summary' },
+              { id: 'charts', label: 'Charts & Breakdown' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTerminalTab(tab.id)}
+                className={`px-2.5 py-1 rounded-md transition ${
+                  terminalTab === tab.id
+                    ? 'bg-white text-[#0D9488] shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-4 sm:mb-5">
-        {dashboard.kpis.map((kpi, idx) => {
-          const active = isGamified && selectedKpi === idx;
-          return (
+      {(!isGamified || terminalTab === 'all' || terminalTab === 'kpis') && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+          {dashboard.kpis.map((kpi, idx) => (
             <div
               key={idx}
-              onClick={() => isGamified && setSelectedKpi(active ? null : idx)}
               className={
                 isGamified
-                  ? `bg-gradient-to-br from-slate-50 to-white border-2 rounded-xl p-3 sm:p-3.5 shadow-2xs flex sm:block items-center justify-between cursor-pointer transition ${
-                      active
-                        ? 'border-[#0D9488] ring-2 ring-teal-100 bg-teal-50/30'
-                        : 'border-slate-200 hover:border-teal-300'
-                    }`
+                  ? 'bg-gradient-to-br from-slate-50 to-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs flex sm:block items-center justify-between'
                   : 'border border-slate-300 p-3 bg-white flex sm:block items-center justify-between'
               }
             >
@@ -293,140 +311,128 @@ function DashboardView({ dashboard, isGamified }) {
                 {kpi.value}
               </div>
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-        <div
-          className={
-            isGamified
-              ? 'bg-slate-50/70 border border-slate-200 rounded-xl p-3.5 sm:p-4'
-              : 'border border-slate-300 p-3'
-          }
-        >
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="text-xs sm:text-sm font-semibold text-[#2C2C2C]">
+      {(!isGamified || terminalTab === 'all' || terminalTab === 'charts') && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <div
+            className={
+              isGamified
+                ? 'bg-slate-50/70 border border-slate-200 rounded-xl p-3.5 sm:p-4'
+                : 'border border-slate-300 p-3'
+            }
+          >
+            <div className="text-xs sm:text-sm font-semibold mb-3 text-[#2C2C2C]">
               {dashboard.barTitle}
             </div>
-            {isGamified && selectedBar && (
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-[#1E3A8A]">
-                {selectedBar.name}: {unitPrefix}
-                {selectedBar.value}
-                {unitSuffix}
-              </span>
+            <div className="space-y-2.5">
+              {dashboard.bars.map((item) => {
+                const widthPct = Math.round((item.value / maxBar) * 100);
+                return (
+                  <div
+                    key={item.name}
+                    className="flex items-center gap-2 text-xs"
+                  >
+                    <span className="w-16 sm:w-20 font-medium text-slate-700 shrink-0 truncate">
+                      {item.name}
+                    </span>
+                    <div className="flex-1 bg-slate-200 h-4 sm:h-5 rounded-md overflow-hidden min-w-0">
+                      <div
+                        className="h-full transition-all duration-500"
+                        style={{
+                          width: `${widthPct}%`,
+                          background: isGamified
+                            ? 'linear-gradient(90deg, #4A90E2, #0D9488)'
+                            : '#475569',
+                        }}
+                      />
+                    </div>
+                    <span className="w-12 sm:w-14 text-right font-semibold text-slate-800 shrink-0">
+                      {unitPrefix}
+                      {item.value}
+                      {unitSuffix}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className={
+              isGamified
+                ? 'bg-slate-50/70 border border-slate-200 rounded-xl p-3.5 sm:p-4'
+                : 'border border-slate-300 p-3'
+            }
+          >
+            {dashboard.type === 'marketing' || dashboard.type === 'hr' ? (
+              <>
+                <div className="text-xs sm:text-sm font-semibold mb-3 text-[#2C2C2C]">
+                  {dashboard.segmentsTitle}
+                </div>
+                <div className="space-y-2.5">
+                  {dashboard.segments.map((seg) => (
+                    <div
+                      key={seg.name}
+                      className="flex items-center justify-between text-xs border-b border-slate-200 pb-1.5 gap-2"
+                    >
+                      <span className="font-medium text-slate-700">
+                        {seg.name}
+                      </span>
+                      <span
+                        className={`font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                          isGamified
+                            ? 'bg-teal-100 text-teal-800'
+                            : 'bg-slate-100 text-slate-800'
+                        }`}
+                      >
+                        {seg.pct}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-xs sm:text-sm font-semibold mb-2 text-[#2C2C2C]">
+                  {dashboard.pnlTitle}
+                </div>
+                <div className="overflow-x-auto -mx-1 px-1">
+                  <table className="w-full min-w-[270px] text-xs text-left">
+                    <thead>
+                      <tr className="border-b border-slate-300 text-slate-500">
+                        <th className="py-1.5 pr-2">Metric</th>
+                        <th className="py-1.5 px-2 whitespace-nowrap">Q3</th>
+                        <th className="py-1.5 pl-2 whitespace-nowrap">Q4</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dashboard.pnlRows.map((row) => (
+                        <tr
+                          key={row.metric}
+                          className="border-b border-slate-200"
+                        >
+                          <td className="py-1.5 pr-2 font-medium text-slate-700">
+                            {row.metric}
+                          </td>
+                          <td className="py-1.5 px-2 text-slate-600 whitespace-nowrap">
+                            {row.q3}
+                          </td>
+                          <td className="py-1.5 pl-2 font-semibold text-slate-800 whitespace-nowrap">
+                            {row.q4}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
-          <div className="space-y-2.5">
-            {dashboard.bars.map((item) => {
-              const widthPct = Math.round((item.value / maxBar) * 100);
-              const isSelected = isGamified && selectedBar?.name === item.name;
-              return (
-                <div
-                  key={item.name}
-                  onClick={() =>
-                    isGamified && setSelectedBar(isSelected ? null : item)
-                  }
-                  className={`flex items-center gap-2 text-xs rounded-lg p-1 -mx-1 transition ${
-                    isGamified ? 'cursor-pointer hover:bg-blue-50/60' : ''
-                  } ${isSelected ? 'bg-blue-50 ring-1 ring-blue-300' : ''}`}
-                >
-                  <span className="w-16 sm:w-20 font-medium text-slate-700 shrink-0 truncate">
-                    {item.name}
-                  </span>
-                  <div className="flex-1 bg-slate-200 h-4 sm:h-5 rounded-md overflow-hidden min-w-0">
-                    <div
-                      className="h-full transition-all duration-500"
-                      style={{
-                        width: `${widthPct}%`,
-                        background: isGamified
-                          ? isSelected
-                            ? 'linear-gradient(90deg, #F59E0B, #0D9488)'
-                            : 'linear-gradient(90deg, #4A90E2, #0D9488)'
-                          : '#475569',
-                      }}
-                    />
-                  </div>
-                  <span className="w-12 sm:w-14 text-right font-semibold text-slate-800 shrink-0">
-                    {unitPrefix}
-                    {item.value}
-                    {unitSuffix}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
         </div>
-
-        <div
-          className={
-            isGamified
-              ? 'bg-slate-50/70 border border-slate-200 rounded-xl p-3.5 sm:p-4'
-              : 'border border-slate-300 p-3'
-          }
-        >
-          {dashboard.type === 'marketing' || dashboard.type === 'hr' ? (
-            <>
-              <div className="text-xs sm:text-sm font-semibold mb-3 text-[#2C2C2C]">
-                {dashboard.segmentsTitle}
-              </div>
-              <div className="space-y-2.5">
-                {dashboard.segments.map((seg) => (
-                  <div
-                    key={seg.name}
-                    className="flex items-center justify-between text-xs border-b border-slate-200 pb-1.5 gap-2"
-                  >
-                    <span className="font-medium text-slate-700">
-                      {seg.name}
-                    </span>
-                    <span
-                      className={`font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
-                        isGamified
-                          ? 'bg-teal-100 text-teal-800'
-                          : 'bg-slate-100 text-slate-800'
-                      }`}
-                    >
-                      {seg.pct}%
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="text-xs sm:text-sm font-semibold mb-2 text-[#2C2C2C]">
-                {dashboard.pnlTitle}
-              </div>
-              <div className="overflow-x-auto -mx-1 px-1">
-                <table className="w-full min-w-[270px] text-xs text-left">
-                  <thead>
-                    <tr className="border-b border-slate-300 text-slate-500">
-                      <th className="py-1.5 pr-2">Metric</th>
-                      <th className="py-1.5 px-2 whitespace-nowrap">Q3</th>
-                      <th className="py-1.5 pl-2 whitespace-nowrap">Q4</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {dashboard.pnlRows.map((row) => (
-                      <tr key={row.metric} className="border-b border-slate-200">
-                        <td className="py-1.5 pr-2 font-medium text-slate-700">
-                          {row.metric}
-                        </td>
-                        <td className="py-1.5 px-2 text-slate-600 whitespace-nowrap">
-                          {row.q3}
-                        </td>
-                        <td className="py-1.5 pl-2 font-semibold text-slate-800 whitespace-nowrap">
-                          {row.q4}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -493,6 +499,7 @@ function CandidateAssessment() {
 
   const [tokensLeft, setTokensLeft] = useState(INITIAL_INTEL_TOKENS);
   const [unlockedClues, setUnlockedClues] = useState({});
+  const [spendingTokenId, setSpendingTokenId] = useState(null);
   const [streak, setStreak] = useState(0);
 
   const [popup, setPopup] = useState(null);
@@ -552,6 +559,20 @@ function CandidateAssessment() {
           0% { transform: scale(0.92); opacity: 0; }
           100% { transform: scale(1); opacity: 1; }
         }
+        @keyframes coinSpin {
+          0% { transform: rotateY(0deg) scale(1); }
+          50% { transform: rotateY(180deg) scale(1.25); }
+          100% { transform: rotateY(360deg) scale(1); }
+        }
+        @keyframes stampSlam {
+          0% { transform: scale(1.6) rotate(-12deg); opacity: 0; }
+          70% { transform: scale(0.95) rotate(-4deg); opacity: 1; }
+          100% { transform: scale(1) rotate(-4deg); opacity: 1; }
+        }
+        @keyframes slideReveal {
+          0% { opacity: 0; transform: translateY(-6px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
         .confetti-piece {
           position: absolute;
           top: -12px;
@@ -565,9 +586,19 @@ function CandidateAssessment() {
         .animate-pop {
           animation: popScale 0.22s ease-out forwards;
         }
+        .animate-coin {
+          animation: coinSpin 0.45s ease-in-out;
+        }
+        .animate-stamp {
+          animation: stampSlam 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .animate-slide-reveal {
+          animation: slideReveal 0.28s ease-out forwards;
+        }
         @media (prefers-reduced-motion: reduce) {
-          .confetti-piece { animation: none; }
-          .animate-pop { animation: none; }
+          .confetti-piece, .animate-pop, .animate-coin, .animate-stamp, .animate-slide-reveal {
+            animation: none;
+          }
         }
       `;
       document.head.appendChild(style);
@@ -733,10 +764,14 @@ function CandidateAssessment() {
   }
 
   function handleUnlockClue(questionId) {
-    if (tokensLeft <= 0 || unlockedClues[questionId]) return;
+    if (tokensLeft <= 0 || unlockedClues[questionId] || spendingTokenId) return;
     safePlaySound('playClick');
-    setTokensLeft((t) => t - 1);
-    setUnlockedClues((prev) => ({ ...prev, [questionId]: true }));
+    setSpendingTokenId(questionId);
+    setTimeout(() => {
+      setTokensLeft((t) => t - 1);
+      setUnlockedClues((prev) => ({ ...prev, [questionId]: true }));
+      setSpendingTokenId(null);
+    }, 380);
   }
 
   function handlePreviewJump(target) {
@@ -922,27 +957,34 @@ function CandidateAssessment() {
 
     let message = '';
     let tone = 'good';
+    let stampLabel = '';
     let nextStreak = streak;
 
-    if (opt.marks === 4 || (section < 3 && opt.marks > 0)) {
+    const isOptimal = opt.marks === 4 || (section < 3 && opt.marks > 0);
+    const isPartial = section === 3 && opt.marks >= 1 && opt.marks < 4;
+
+    if (isOptimal) {
       safePlaySound('playSuccess');
       message =
         activeStream === 'HR'
           ? 'Great call! Smooth coordination and people-first thinking.'
           : 'Spot on! Solid business reasoning.';
       tone = 'good';
+      stampLabel = 'APPROVED';
       nextStreak = streak + 1;
-    } else if (section === 3 && opt.marks >= 1) {
+    } else if (isPartial) {
       safePlaySound('playNeutral');
       message =
-        'A cautious call—compliant, though there may be a stronger people-first balance.';
+        'A cautious call—compliant, though there may be a stronger commercial balance.';
       tone = 'mid';
+      stampLabel = 'ESCALATED';
       nextStreak = 0;
     } else {
       safePlaySound('playNeutral');
       message =
         'Oops, not quite! Think carefully about the numbers and company policy—better luck on the next one!';
       tone = 'low';
+      stampLabel = 'DECLINED';
       nextStreak = 0;
     }
 
@@ -954,6 +996,7 @@ function CandidateAssessment() {
       xpEarned: opt.marks || 0,
       streakCount: nextStreak,
       isCompliance: section === 3,
+      stampLabel,
     });
   }
 
@@ -1277,8 +1320,8 @@ function CandidateAssessment() {
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 {isGamified && (
                   <div
-                    title="Career XP earned across decisions"
-                    className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-extrabold border-2 bg-blue-50 border-blue-300 text-[#1E3A8A]"
+                    title="Candidate XP earned in real time"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-extrabold border-2 bg-blue-50 border-blue-300 text-[#1E3A8A] shadow-2xs"
                   >
                     <Zap className="w-3.5 h-3.5 text-[#4A90E2] shrink-0" />
                     <span>{liveXp} XP</span>
@@ -1288,10 +1331,10 @@ function CandidateAssessment() {
                 {isGamified && streak >= 2 && (
                   <div
                     title="Consecutive optimal decisions!"
-                    className="inline-flex items-center gap-0.5 px-2 py-1 sm:py-1.5 rounded-full text-xs font-extrabold border-2 bg-orange-50 border-orange-400 text-orange-700 animate-pulse"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 sm:py-1.5 rounded-full text-xs font-extrabold border-2 bg-orange-50 border-orange-400 text-orange-700 animate-pulse shadow-2xs"
                   >
+                    <span>{streak}x Streak</span>
                     <Flame className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                    <span>{streak}x</span>
                   </div>
                 )}
 
@@ -1333,7 +1376,11 @@ function CandidateAssessment() {
           {step === 'assessment' && (
             <div className="max-w-4xl mx-auto">
               {isGamified ? (
-                <MissionRoadmap currentSection={section} qIndex={qIndex} />
+                <MissionRoadmap
+                  currentSection={section}
+                  qIndex={qIndex}
+                  totalInSec={currentQuestions.length}
+                />
               ) : (
                 <div className="text-xs font-medium text-slate-600 mt-1.5">
                   Section {section} of 3 — {bank.sectionTitles[section]}
@@ -1344,7 +1391,7 @@ function CandidateAssessment() {
         </header>
       )}
 
-      {/* COLOR-CODED CHARACTER FEEDBACK MODAL */}
+      {/* CHARACTER REACTION POPUP (EMERALD + CHECKMARK / AMBER / SOFT CORAL) */}
       {isGamified && popup && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div
@@ -1369,9 +1416,9 @@ function CandidateAssessment() {
                 </div>
               </div>
 
-              <div className="flex flex-col items-end gap-1 shrink-0">
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
                 <span
-                  className={`px-2.5 py-1 rounded-full text-xs font-extrabold shadow-2xs ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold shadow-2xs ${
                     popup.tone === 'good'
                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                       : popup.tone === 'mid'
@@ -1379,19 +1426,30 @@ function CandidateAssessment() {
                       : 'bg-rose-100 text-rose-800 border border-rose-300'
                   }`}
                 >
+                  {popup.tone === 'good' && (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  )}
                   +{popup.xpEarned} XP
                 </span>
 
                 {popup.streakCount >= 2 && (
                   <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
+                    {popup.streakCount}x Streak
                     <Flame className="w-3 h-3 text-orange-600" />
-                    {popup.streakCount}x Streak!
                   </span>
                 )}
 
-                {popup.isCompliance && (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider uppercase bg-slate-800 text-amber-300">
-                    CASE LOGGED
+                {popup.isCompliance && popup.stampLabel && (
+                  <span
+                    className={`animate-stamp px-2.5 py-0.5 rounded text-[10px] font-black tracking-widest uppercase border-2 ${
+                      popup.stampLabel === 'APPROVED'
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-600'
+                        : popup.stampLabel === 'ESCALATED'
+                        ? 'bg-amber-50 text-amber-800 border-amber-600'
+                        : 'bg-rose-50 text-rose-800 border-rose-600'
+                    }`}
+                  >
+                    {popup.stampLabel}
                   </span>
                 )}
               </div>
@@ -1782,7 +1840,7 @@ function CandidateAssessment() {
               {activeStream === 'Finance'
                 ? CHARACTERS.priya.welcomeFinance
                 : activeStream === 'HR'
-                ? "Welcome to Talvexo's People & Culture team! As an HR Executive, you'll coordinate campus onboarding, review hiring snapshots, and handle everyday workplace decisions."
+                ? CHARACTERS.priya.welcomeHR
                 : CHARACTERS.priya.welcomeMarketing}
               ”
             </div>
@@ -1794,12 +1852,12 @@ function CandidateAssessment() {
                   Intel Scanner Power-Ups (4 Tokens):
                 </span>{' '}
                 You start with{' '}
-                <span className="font-bold">4 Intel Tokens</span> across all 12
-                decisions. Earn{' '}
-                <span className="font-bold">Career XP & Streak Bonuses</span>{' '}
-                for strong calls, and spend{' '}
-                <span className="font-bold">1 Intel Token</span> on tough
-                scenarios to decrypt an analyst clue from Rohan or Ananya!
+                <span className="font-bold">4 Intel Tokens</span> across the
+                simulation. Earn{' '}
+                <span className="font-bold">Candidate XP & Streak Bonuses</span>{' '}
+                for strong calls, and click{' '}
+                <span className="font-bold">Spend 1 Intel Token</span> on tough
+                scenarios to decode an analyst clue!
               </div>
             </div>
 
@@ -1899,32 +1957,34 @@ function CandidateAssessment() {
                   : 'border-amber-300/80'
               }`}
             >
+              {/* WORKPLACE SIMULATION FRAMING HEADER */}
               {section === 1 && (
-                <div className="mb-4 p-3 rounded-xl bg-blue-50/80 border border-blue-200 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#1E3A8A]">
-                    <MessageSquare className="w-4 h-4 text-[#4A90E2] shrink-0" />
+                <div className="mb-4 p-3 rounded-xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                  <div className="flex items-center gap-2 text-xs font-bold">
+                    <MessageSquare className="w-4 h-4 text-sky-400 shrink-0" />
                     <span>
-                      TEAM BRIEF THREAD • {rohanSpeaker.name} (
-                      {rohanSpeaker.role})
+                      From: {rohanSpeaker.name} •{' '}
+                      <span className="text-amber-300">Urgent Brief</span>
                     </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
-                    <Radio className="w-3 h-3 text-emerald-600 animate-pulse" />
-                    Live Desk
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
+                    <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
+                    Direct Message
                   </span>
                 </div>
               )}
 
               {section === 3 && (
-                <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
-                    <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className="mb-4 p-3 rounded-xl bg-amber-50 border-2 border-amber-300 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
+                    <Mail className="w-4 h-4 text-amber-700 shrink-0" />
                     <span>
-                      COMPLIANCE CASE TICKET • {currentQuestions[qIndex].tag}
+                      INCOMING PRIORITY TICKET • From: {CHARACTERS.ananya.name}
                     </span>
                   </div>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-200/80 text-amber-950 shrink-0">
-                    Action Required
+                  <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 shrink-0">
+                    <AlertCircle className="w-3 h-3" />
+                    Compliance Ruling Required
                   </span>
                 </div>
               )}
@@ -1961,14 +2021,14 @@ function CandidateAssessment() {
                 {currentQuestions[qIndex].question}
               </h3>
 
-              {/* INTEL SCANNER POWER-UP */}
+              {/* TOKEN SPEND ANIMATION & DECODED INTEL BOX */}
               <div className="mt-4">
                 {unlockedClues[currentQuestions[qIndex].id] ? (
-                  <div className="animate-pop p-3.5 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-300 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 leading-relaxed shadow-2xs">
+                  <div className="animate-slide-reveal p-3.5 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-300 flex items-start gap-2.5 text-xs sm:text-sm text-amber-950 leading-relaxed shadow-2xs">
                     <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-extrabold uppercase text-[11px] tracking-wider text-amber-800 block mb-0.5">
-                        Decrypted Analyst Intel
+                        Decoded Intel
                       </span>
                       {currentQuestions[qIndex].clue}
                     </div>
@@ -1976,7 +2036,11 @@ function CandidateAssessment() {
                 ) : (
                   <button
                     type="button"
-                    disabled={tokensLeft <= 0 || Boolean(popup)}
+                    disabled={
+                      tokensLeft <= 0 ||
+                      Boolean(popup) ||
+                      spendingTokenId === currentQuestions[qIndex].id
+                    }
                     onClick={() => handleUnlockClue(currentQuestions[qIndex].id)}
                     className={`w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold border-2 transition ${
                       tokensLeft > 0
@@ -1984,22 +2048,30 @@ function CandidateAssessment() {
                         : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                   >
-                    <Coins className="w-4 h-4 text-amber-600 shrink-0" />
-                    {tokensLeft > 0
-                      ? `Activate Intel Scanner (1 Token • ${tokensLeft} left)`
+                    <Coins
+                      className={`w-4 h-4 text-amber-600 shrink-0 ${
+                        spendingTokenId === currentQuestions[qIndex].id
+                          ? 'animate-coin'
+                          : ''
+                      }`}
+                    />
+                    {spendingTokenId === currentQuestions[qIndex].id
+                      ? 'Decoding Intel...'
+                      : tokensLeft > 0
+                      ? `Spend 1 Intel Token (${tokensLeft} left)`
                       : '0 Intel Tokens Remaining'}
                   </button>
                 )}
               </div>
 
-              {/* ACTION RESPONSE CARDS */}
+              {/* WORKPLACE ACTION RESPONSE BUTTONS */}
               <div className="mt-5 space-y-3">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   {section === 1
-                    ? 'Select Your Reply to Send:'
+                    ? 'Reply with Action:'
                     : section === 2
-                    ? 'Submit Your Finding:'
-                    : 'Issue Your Decision:'}
+                    ? 'Log Analytical Finding:'
+                    : 'Stamp Official Compliance Decision:'}
                 </div>
                 {currentQuestions[qIndex].options.map((opt) => {
                   const isPicked =
@@ -2018,15 +2090,28 @@ function CandidateAssessment() {
                           : 'border-slate-200 hover:border-[#4A90E2] hover:bg-blue-50/40'
                       }`}
                     >
-                      <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 transition ${
-                          isPicked
-                            ? 'bg-[#0D9488] text-white'
-                            : 'bg-slate-100 text-[#2C2C2C] group-hover:bg-[#4A90E2] group-hover:text-white'
-                        }`}
-                      >
-                        {opt.id}
-                      </span>
+                      {section === 1 ? (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-extrabold shrink-0 mt-0.5 transition ${
+                            isPicked
+                              ? 'bg-[#0D9488] text-white'
+                              : 'bg-blue-100 text-[#1E3A8A] group-hover:bg-[#4A90E2] group-hover:text-white'
+                          }`}
+                        >
+                          <Send className="w-3 h-3" />
+                          Reply {opt.id}
+                        </span>
+                      ) : (
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 transition ${
+                            isPicked
+                              ? 'bg-[#0D9488] text-white'
+                              : 'bg-slate-100 text-[#2C2C2C] group-hover:bg-[#4A90E2] group-hover:text-white'
+                          }`}
+                        >
+                          {opt.id}
+                        </span>
+                      )}
                       <span className="text-sm leading-relaxed text-[#2C2C2C]">
                         {opt.text}
                       </span>
@@ -2420,614 +2505,4 @@ function CandidateAssessment() {
       {step === 'debrief' && (
         <main className="max-w-xl mx-auto px-4 sm:px-5 py-12 sm:py-16">
           <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-8 shadow-xs">
-            <div className="flex items-center gap-2 text-[#0D9488] font-bold text-lg mb-3">
-              <CheckCircle2 className="w-6 h-6 shrink-0" />
-              <span>Submission Recorded</span>
-            </div>
-
-            <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-              <p>
-                Thank you for participating in this research study. Your
-                responses have been recorded and will be used solely for
-                academic research purposes. Your data is completely confidential
-                and anonymous.
-              </p>
-              <p>
-                This assessment was part of an academic research study examining
-                different campus recruitment assessment formats and their effect
-                on candidate experience. Talvexo is a fictional company created
-                solely for the purposes of this research study.
-              </p>
-              <p>
-                We kindly request that you do not discuss the format or content
-                of this assessment with fellow students who have not yet
-                completed it, as this may affect the quality of the research.
-              </p>
-            </div>
-          </div>
-        </main>
-      )}
-    </div>
-  );
-}
-
-// ---------------- ADMIN DASHBOARD (/admin) ----------------
-
-function AdminPanel() {
-  const [authed, setAuthed] = useState(false);
-  const [pwd, setPwd] = useState('');
-  const [err, setErr] = useState('');
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [modeFilter, setModeFilter] = useState('All');
-  const [streamFilter, setStreamFilter] = useState('All');
-
-  const [editingCell, setEditingCell] = useState(null);
-  const [editValue, setEditValue] = useState('');
-  const [savingCell, setSavingCell] = useState(false);
-  const [saveBanner, setSaveBanner] = useState('');
-
-  async function fetchRows() {
-    if (!supabase) return;
-    setLoading(true);
-    const { data, error } = await supabase
-      .from('responses')
-      .select('*')
-      .order('submitted_at', { ascending: false });
-    if (!error && data) {
-      setRows(data);
-    }
-    setLoading(false);
-  }
-
-  function handleLogin(e) {
-    e.preventDefault();
-    if (pwd === ADMIN_PASSWORD) {
-      setAuthed(true);
-      setErr('');
-      fetchRows();
-    } else {
-      setErr('Incorrect password.');
-    }
-  }
-
-  function startEditing(row, field) {
-    setSaveBanner('');
-    setEditingCell({ id: row.id, field });
-    if (field === 'attention_check_passed') {
-      setEditValue(
-        row.attention_check_passed === true
-          ? 'true'
-          : row.attention_check_passed === false
-          ? 'false'
-          : ''
-      );
-    } else {
-      setEditValue(row[field] ?? '');
-    }
-  }
-
-  async function commitEdit(row, field) {
-    if (!editingCell || savingCell) return;
-    setSavingCell(true);
-
-    let parsedValue = editValue;
-    const numericFields = [
-      'total_score',
-      'tokens_used',
-      'tab_switches',
-      'engagement_avg',
-      'fairness_avg',
-    ];
-
-    if (numericFields.includes(field)) {
-      parsedValue = editValue === '' ? null : Number(editValue);
-      if (Number.isNaN(parsedValue)) {
-        setSaveBanner('Invalid number entered.');
-        setSavingCell(false);
-        setEditingCell(null);
-        return;
-      }
-    } else if (field === 'attention_check_passed') {
-      if (editValue === 'true') parsedValue = true;
-      else if (editValue === 'false') parsedValue = false;
-      else parsedValue = null;
-    } else {
-      parsedValue = String(editValue).trim();
-    }
-
-    const { error } = await supabase
-      .from('responses')
-      .update({ [field]: parsedValue })
-      .eq('id', row.id);
-
-    if (error) {
-      setSaveBanner(`Update failed: ${error.message}`);
-    } else {
-      setRows((prev) =>
-        prev.map((r) => (r.id === row.id ? { ...r, [field]: parsedValue } : r))
-      );
-      setSaveBanner('Saved to Supabase.');
-      setTimeout(() => setSaveBanner(''), 2000);
-    }
-
-    setSavingCell(false);
-    setEditingCell(null);
-  }
-
-  function renderEditableCell(
-    row,
-    field,
-    displayNode,
-    inputType = 'text',
-    options = null
-  ) {
-    const isEditing =
-      editingCell && editingCell.id === row.id && editingCell.field === field;
-
-    if (isEditing) {
-      if (options) {
-        return (
-          <select
-            autoFocus
-            value={editValue}
-            onChange={(e) => setEditValue(e.target.value)}
-            onBlur={() => commitEdit(row, field)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commitEdit(row, field);
-              if (e.key === 'Escape') setEditingCell(null);
-            }}
-            className="border border-[#4A90E2] rounded px-2 py-1 text-xs bg-white focus:outline-none"
-          >
-            {options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        );
-      }
-
-      return (
-        <input
-          autoFocus
-          type={inputType}
-          step={inputType === 'number' ? 'any' : undefined}
-          value={editValue}
-          onChange={(e) => setEditValue(e.target.value)}
-          onBlur={() => commitEdit(row, field)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commitEdit(row, field);
-            if (e.key === 'Escape') setEditingCell(null);
-          }}
-          className="w-full min-w-[70px] border border-[#4A90E2] rounded px-2 py-1 text-xs bg-white focus:outline-none"
-        />
-      );
-    }
-
-    return (
-      <div
-        onClick={() => startEditing(row, field)}
-        title="Click to edit cell"
-        className="cursor-pointer rounded px-1.5 py-1 -mx-1.5 hover:bg-blue-50/80 hover:ring-1 hover:ring-blue-200 transition"
-      >
-        {displayNode}
-      </div>
-    );
-  }
-
-  if (!authed) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 font-sans">
-        <form
-          onSubmit={handleLogin}
-          className="max-w-sm w-full bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4"
-        >
-          <div className="flex items-center gap-2 font-bold text-lg">
-            <ShieldCheck className="w-5 h-5 text-[#4A90E2]" />
-            <span>Research Admin Login</span>
-          </div>
-          {err && <div className="text-xs text-red-600 font-medium">{err}</div>}
-          <input
-            type="password"
-            value={pwd}
-            onChange={(e) => setPwd(e.target.value)}
-            placeholder="Enter Admin Password"
-            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-base sm:text-sm"
-          />
-          <button
-            type="submit"
-            className="w-full py-2.5 rounded-lg bg-[#4A90E2] text-white font-semibold text-sm"
-          >
-            Access Dashboard
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  const filtered = rows.filter((r) => {
-    if (modeFilter !== 'All' && r.mode_assigned !== modeFilter) return false;
-    if (streamFilter !== 'All' && r.stream !== streamFilter) return false;
-    return true;
-  });
-
-  const gamifiedRows = rows.filter((r) => r.mode_assigned === 'Gamified');
-  const tradRows = rows.filter((r) => r.mode_assigned === 'Traditional');
-
-  const avg = (arr, key) =>
-    arr.length
-      ? (arr.reduce((s, r) => s + Number(r[key] || 0), 0) / arr.length).toFixed(2)
-      : '0.00';
-
-  function exportSPSSCSV() {
-    if (!filtered.length) return;
-    const spssHeaders = [
-      'submitted_at',
-      'full_name',
-      'college_name',
-      'email',
-      'gender',
-      'gender_code',
-      'age',
-      'gaming_frequency',
-      'gaming_type',
-      'prior_gamified_experience',
-      'prior_exp_code',
-      'stream',
-      'stream_code',
-      'mode_assigned',
-      'mode_code',
-      'random_decimal',
-      'device_type',
-      'section1_score',
-      'section2_score',
-      'section3_score',
-      'total_score',
-      'section1_time_seconds',
-      'section2_time_seconds',
-      'section3_time_seconds',
-      'tokens_used',
-      'tab_switches',
-      'manipulation_check_format',
-      'manipulation_check_tokens',
-      'mc_tokens_code',
-      'attention_check_passed',
-      'q1',
-      'q2',
-      'q3',
-      'q4',
-      'q5',
-      'q6',
-      'q7',
-      'q8',
-      'q9',
-      'q10',
-      'q11',
-      'q12',
-      'engagement_avg',
-      'fairness_avg',
-      'attractiveness_avg',
-      'clarity_competence_avg',
-      'performance_badge_tier',
-      'open_feedback',
-      'question_timings',
-    ];
-
-    const csvLines = [
-      spssHeaders.join(','),
-      ...filtered.map((r) => {
-        const mapped = {
-          submitted_at: r.submitted_at ?? '',
-          full_name: r.full_name ?? '',
-          college_name: r.college_name ?? '',
-          email: r.email ?? '',
-          gender: r.gender ?? '',
-          gender_code:
-            r.gender === 'Male' ? 1 : r.gender === 'Female' ? 2 : 3,
-          age: r.age ?? '',
-          gaming_frequency: r.gaming_frequency ?? '',
-          gaming_type: r.gaming_type ?? '',
-          prior_gamified_experience: r.prior_gamified_experience ?? '',
-          prior_exp_code: r.prior_gamified_experience === 'Yes' ? 1 : 0,
-          stream: r.stream ?? '',
-          stream_code:
-            r.stream === 'Finance' ? 2 : r.stream === 'HR' ? 3 : 1,
-          mode_assigned: r.mode_assigned ?? '',
-          mode_code: r.mode_assigned === 'Gamified' ? 1 : 0,
-          random_decimal: r.random_decimal ?? '',
-          device_type: r.device_type ?? '',
-          section1_score: r.section1_score ?? 0,
-          section2_score: r.section2_score ?? 0,
-          section3_score: r.section3_score ?? 0,
-          total_score: r.total_score ?? 0,
-          section1_time_seconds: r.section1_time_seconds ?? 0,
-          section2_time_seconds: r.section2_time_seconds ?? 0,
-          section3_time_seconds: r.section3_time_seconds ?? 0,
-          tokens_used: r.tokens_used ?? 0,
-          tab_switches: r.tab_switches ?? 0,
-          manipulation_check_format: r.manipulation_check ?? '',
-          manipulation_check_tokens: r.manipulation_check_tokens ?? '',
-          mc_tokens_code: r.manipulation_check_tokens === 'Yes' ? 1 : 0,
-          attention_check_passed:
-            r.attention_check_passed === true
-              ? 1
-              : r.attention_check_passed === false
-              ? 0
-              : '',
-          q1: r.q1 ?? '',
-          q2: r.q2 ?? '',
-          q3: r.q3 ?? '',
-          q4: r.q4 ?? '',
-          q5: r.q5 ?? '',
-          q6: r.q6 ?? '',
-          q7: r.q7 ?? '',
-          q8: r.q8 ?? '',
-          q9: r.q9 ?? '',
-          q10: r.q10 ?? '',
-          q11: r.q11 ?? '',
-          q12: r.q12 ?? '',
-          engagement_avg: r.engagement_avg ?? '',
-          fairness_avg: r.fairness_avg ?? '',
-          attractiveness_avg: r.attractiveness_avg ?? '',
-          clarity_competence_avg: r.clarity_competence_avg ?? '',
-          performance_badge_tier: r.performance_badge_tier ?? '',
-          open_feedback: r.open_feedback ?? '',
-          question_timings: r.question_timings
-            ? JSON.stringify(r.question_timings)
-            : '',
-        };
-
-        return spssHeaders
-          .map((h) => `"${String(mapped[h] ?? '').replace(/"/g, '""')}"`)
-          .join(',');
-      }),
-    ];
-
-    const blob = new Blob([csvLines.join('\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `talvexo_SPSS_ready_${new Date()
-      .toISOString()
-      .slice(0, 10)}.csv`;
-    a.click();
-  }
-
-  return (
-    <div className="min-h-screen bg-slate-50 font-sans text-[#2C2C2C]">
-      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-bold text-lg">
-          <BarChart3 className="w-5 h-5 text-[#4A90E2]" />
-          <span>Talvexo Research Dashboard</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="/?preview=true&mode=gamified&stream=marketing"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 text-[#0D9488] border border-teal-200 text-xs font-semibold"
-          >
-            <Eye className="w-4 h-4" />
-            Open Full Preview Sandbox
-          </a>
-          <button
-            onClick={fetchRows}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
-          </button>
-          <button
-            onClick={() => setAuthed(false)}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Logout
-          </button>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <div className="text-xs text-slate-500">Total Completed</div>
-            <div className="text-2xl font-bold mt-1">{rows.length}</div>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <div className="text-xs text-slate-500">Mode Split (B / A)</div>
-            <div className="text-2xl font-bold mt-1">
-              {gamifiedRows.length} / {tradRows.length}
-            </div>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <div className="text-xs text-slate-500">Avg Enjoyment (B vs A)</div>
-            <div className="text-lg font-bold mt-1 text-[#0D9488]">
-              {avg(gamifiedRows, 'engagement_avg')} vs{' '}
-              {avg(tradRows, 'engagement_avg')}
-            </div>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-slate-200">
-            <div className="text-xs text-slate-500">Avg Fairness (B vs A)</div>
-            <div className="text-lg font-bold mt-1 text-[#4A90E2]">
-              {avg(gamifiedRows, 'fairness_avg')} vs{' '}
-              {avg(tradRows, 'fairness_avg')}
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <select
-              value={modeFilter}
-              onChange={(e) => setModeFilter(e.target.value)}
-              className="border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium bg-white"
-            >
-              <option value="All">All Modes</option>
-              <option value="Gamified">Gamified (B) Only</option>
-              <option value="Traditional">Traditional (A) Only</option>
-            </select>
-            <select
-              value={streamFilter}
-              onChange={(e) => setStreamFilter(e.target.value)}
-              className="border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium bg-white"
-            >
-              <option value="All">All Streams</option>
-              <option value="Marketing">Marketing</option>
-              <option value="Finance">Finance</option>
-              <option value="HR">HR</option>
-            </select>
-            <span className="text-[11px] text-slate-500">
-              Tip: Click any cell in the table below to edit and press Enter to save.
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {saveBanner && (
-              <span className="text-xs font-semibold text-[#0D9488]">
-                {saveBanner}
-              </span>
-            )}
-            <button
-              onClick={exportSPSSCSV}
-              disabled={!filtered.length}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D9488] text-white text-xs font-semibold disabled:opacity-40"
-            >
-              <Download className="w-4 h-4" />
-              Export SPSS-Ready CSV ({filtered.length})
-            </button>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
-          {loading ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              Loading responses...
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              No responses recorded yet.
-            </div>
-          ) : (
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                <tr>
-                  <th className="p-3">Name</th>
-                  <th className="p-3">Stream</th>
-                  <th className="p-3">Mode</th>
-                  <th className="p-3">Score</th>
-                  <th className="p-3">Tokens</th>
-                  <th className="p-3">Tabs</th>
-                  <th className="p-3">Attn</th>
-                  <th className="p-3">Enjoy</th>
-                  <th className="p-3">Fair</th>
-                  <th className="p-3">Tier</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((r) => (
-                  <tr key={r.id} className="border-b border-slate-100">
-                    <td className="p-3 font-medium">
-                      {renderEditableCell(r, 'full_name', r.full_name)}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(r, 'stream', r.stream, 'text', [
-                        { value: 'Marketing', label: 'Marketing' },
-                        { value: 'Finance', label: 'Finance' },
-                        { value: 'HR', label: 'HR' },
-                      ])}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'mode_assigned',
-                        <span
-                          className={`px-2 py-0.5 rounded font-semibold ${
-                            r.mode_assigned === 'Gamified'
-                              ? 'bg-teal-100 text-teal-800'
-                              : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {r.mode_assigned}
-                        </span>,
-                        'text',
-                        [
-                          { value: 'Gamified', label: 'Gamified' },
-                          { value: 'Traditional', label: 'Traditional' },
-                        ]
-                      )}
-                    </td>
-                    <td className="p-3 font-bold">
-                      {renderEditableCell(
-                        r,
-                        'total_score',
-                        `${r.total_score}/30`,
-                        'number'
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'tokens_used',
-                        `${r.tokens_used ?? 0}/4`,
-                        'number'
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'tab_switches',
-                        r.tab_switches ?? 0,
-                        'number'
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'attention_check_passed',
-                        r.attention_check_passed === true
-                          ? 'Pass'
-                          : r.attention_check_passed === false
-                          ? 'Fail'
-                          : '-',
-                        'text',
-                        [
-                          { value: 'true', label: 'Pass' },
-                          { value: 'false', label: 'Fail' },
-                          { value: '', label: '-' },
-                        ]
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'engagement_avg',
-                        r.engagement_avg,
-                        'number'
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'fairness_avg',
-                        r.fairness_avg,
-                        'number'
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'performance_badge_tier',
-                        r.performance_badge_tier
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      </main>
-    </div>
-  );
-}
+            <div className="flex items-center gap-2 text-[#0D9488]
