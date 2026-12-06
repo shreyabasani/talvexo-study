@@ -1194,7 +1194,6 @@ function CandidateAssessment() {
     const clarityCompAvg = Number(
       ((survey.q10 + survey.q11 + survey.q12) / 3).toFixed(2)
     );
-    const attnPassed = survey.attn_check === 4;
 
     const isMobile =
       typeof navigator !== 'undefined' &&
@@ -1231,7 +1230,7 @@ function CandidateAssessment() {
       tokens_used: tokensSpent,
       manipulation_check: mcFormatScore,
       manipulation_check_tokens: mcTokensAnswer,
-      attention_check_passed: attnPassed,
+      attention_check_passed: null,
       q1: survey.q1,
       q2: survey.q2,
       q3: survey.q3,
@@ -2693,17 +2692,7 @@ function AdminPanel() {
   function startEditing(row, field) {
     setSaveBanner('');
     setEditingCell({ id: row.id, field });
-    if (field === 'attention_check_passed') {
-      setEditValue(
-        row.attention_check_passed === true
-          ? 'true'
-          : row.attention_check_passed === false
-          ? 'false'
-          : ''
-      );
-    } else {
-      setEditValue(row[field] ?? '');
-    }
+    setEditValue(row[field] ?? '');
   }
 
   async function commitEdit(row, field) {
@@ -2727,10 +2716,6 @@ function AdminPanel() {
         setEditingCell(null);
         return;
       }
-    } else if (field === 'attention_check_passed') {
-      if (editValue === 'true') parsedValue = true;
-      else if (editValue === 'false') parsedValue = false;
-      else parsedValue = null;
     } else {
       parsedValue = String(editValue).trim();
     }
@@ -2891,7 +2876,6 @@ function AdminPanel() {
       'manipulation_check_format',
       'manipulation_check_tokens',
       'mc_tokens_code',
-      'attention_check_passed',
       'q1',
       'q2',
       'q3',
@@ -2948,12 +2932,6 @@ function AdminPanel() {
           manipulation_check_format: r.manipulation_check ?? '',
           manipulation_check_tokens: r.manipulation_check_tokens ?? '',
           mc_tokens_code: r.manipulation_check_tokens === 'Yes' ? 1 : 0,
-          attention_check_passed:
-            r.attention_check_passed === true
-              ? 1
-              : r.attention_check_passed === false
-              ? 0
-              : '',
           q1: r.q1 ?? '',
           q2: r.q2 ?? '',
           q3: r.q3 ?? '',
@@ -3117,7 +3095,6 @@ function AdminPanel() {
                   <th className="p-3">Score</th>
                   <th className="p-3">Tokens</th>
                   <th className="p-3">Tabs</th>
-                  <th className="p-3">Attn</th>
                   <th className="p-3">Enjoy</th>
                   <th className="p-3">Fair</th>
                   <th className="p-3">Tier</th>
@@ -3178,23 +3155,6 @@ function AdminPanel() {
                         'tab_switches',
                         r.tab_switches ?? 0,
                         'number'
-                      )}
-                    </td>
-                    <td className="p-3">
-                      {renderEditableCell(
-                        r,
-                        'attention_check_passed',
-                        r.attention_check_passed === true
-                          ? 'Pass'
-                          : r.attention_check_passed === false
-                          ? 'Fail'
-                          : '-',
-                        'text',
-                        [
-                          { value: 'true', label: 'Pass' },
-                          { value: 'false', label: 'Fail' },
-                          { value: '', label: '-' },
-                        ]
                       )}
                     </td>
                     <td className="p-3">
