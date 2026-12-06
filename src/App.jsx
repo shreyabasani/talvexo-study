@@ -22,6 +22,14 @@ import {
   Mail,
   Send,
   AlertCircle,
+  TrendingUp,
+  Filter,
+  Tag,
+  Users,
+  Package,
+  FileWarning,
+  ShieldAlert,
+  Building2,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 import { soundEngine } from './sound';
@@ -38,7 +46,7 @@ import priyaImg from '../Priya.jpeg';
 import rohanImg from '../Rohan.jpeg';
 import ananyaImg from '../Ananya.jpeg';
 
-const STORAGE_KEY = 'talvexo_assessment_progress_v7';
+const STORAGE_KEY = 'talvexo_assessment_progress_v8';
 const ADMIN_PASSWORD = 'Admin@2025';
 
 function formatTime(secs) {
@@ -78,6 +86,111 @@ function getRohanSpeaker(stream) {
   if (stream === 'Finance') return CHARACTERS.rohanFinance;
   if (stream === 'HR') return CHARACTERS.rohanHR || CHARACTERS.rohanMarketing;
   return CHARACTERS.rohanMarketing;
+}
+
+/* Visual Scenario Illustration Card for Gamified Questions */
+function ScenarioVisualCard({ q, section }) {
+  const visualConfig = {
+    growth: {
+      Icon: TrendingUp,
+      gradient: 'from-blue-600 to-teal-600',
+      bg: 'bg-gradient-to-br from-blue-50 via-teal-50/70 to-white border-blue-200',
+      badge: 'GROWTH SIMULATION',
+    },
+    funnel: {
+      Icon: Filter,
+      gradient: 'from-indigo-600 to-blue-500',
+      bg: 'bg-gradient-to-br from-indigo-50 via-blue-50/70 to-white border-indigo-200',
+      badge: 'PIPELINE & FUNNEL',
+    },
+    discount: {
+      Icon: Tag,
+      gradient: 'from-teal-600 to-emerald-500',
+      bg: 'bg-gradient-to-br from-teal-50 via-emerald-50/70 to-white border-teal-200',
+      badge: 'MARGIN & PRICING',
+    },
+    market: {
+      Icon: Users,
+      gradient: 'from-sky-600 to-cyan-500',
+      bg: 'bg-gradient-to-br from-sky-50 via-cyan-50/70 to-white border-sky-200',
+      badge: 'MARKET & WORKFORCE',
+    },
+    package: {
+      Icon: Package,
+      gradient: 'from-amber-500 to-orange-500',
+      bg: 'bg-gradient-to-br from-amber-50 via-orange-50/60 to-white border-amber-200',
+      badge: 'OPERATIONS BRIEF',
+    },
+    invoice: {
+      Icon: FileWarning,
+      gradient: 'from-amber-600 to-rose-500',
+      bg: 'bg-gradient-to-br from-amber-50 via-rose-50/50 to-white border-amber-300',
+      badge: 'AUDIT & SCHEDULE',
+    },
+    gift: {
+      Icon: ShieldAlert,
+      gradient: 'from-rose-600 to-amber-600',
+      bg: 'bg-gradient-to-br from-rose-50 via-amber-50/60 to-white border-rose-200',
+      badge: 'GOVERNANCE ALERT',
+    },
+  };
+
+  const cfg = visualConfig[q.visualType] || visualConfig.growth;
+  const IconComp = cfg.Icon;
+
+  return (
+    <div
+      className={`rounded-2xl p-4 sm:p-5 border-2 ${cfg.bg} mb-4 shadow-2xs transition-all`}
+    >
+      <div className="flex items-start gap-3.5">
+        <div
+          className={`w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br ${cfg.gradient} text-white flex items-center justify-center shrink-0 shadow-sm`}
+        >
+          <IconComp className="w-6 h-6" />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-[10px] font-extrabold tracking-widest uppercase px-2 py-0.5 rounded bg-white/90 text-slate-700 border border-slate-200">
+              {cfg.badge}
+            </span>
+            {section !== 3 && (
+              <span className="text-[11px] font-semibold text-[#0D9488] truncate">
+                {q.tag}
+              </span>
+            )}
+          </div>
+
+          <h4 className="text-sm sm:text-base font-extrabold text-[#2C2C2C] mt-1">
+            {q.visualTitle}
+          </h4>
+          {q.visualSubtitle && (
+            <p className="text-xs text-slate-600 font-medium mt-0.5">
+              {q.visualSubtitle}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {q.briefStats && q.briefStats.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3.5 pt-3 border-t border-slate-200/70">
+          {q.briefStats.map((stat, idx) => (
+            <div
+              key={idx}
+              className="bg-white/95 rounded-xl px-3 py-2 border border-slate-200/90 flex sm:block items-center justify-between shadow-2xs"
+            >
+              <div className="text-[11px] text-slate-500 font-medium">
+                {stat.label}
+              </div>
+              <div className="text-xs sm:text-sm font-extrabold text-[#1E3A8A] sm:mt-0.5">
+                {stat.value}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /* Gamified Mode Character Portrait */
@@ -138,11 +251,24 @@ function CssConfetti({ count = 24 }) {
   );
 }
 
-function MissionRoadmap({ currentSection, qIndex, totalInSec }) {
-  const stages = [
-    { num: 1, shortLabel: '1. Briefs', label: '1. Executive Briefs' },
-    { num: 2, shortLabel: '2. Data', label: '2. Analytics Terminal' },
-    { num: 3, shortLabel: '3. Ethics', label: '3. Compliance Desk' },
+/* Interactive 3-Zone Office Map + Glowing Progress Fill */
+function OfficeZoneMap({ currentSection, qIndex, totalInSec }) {
+  const zones = [
+    {
+      num: 1,
+      shortLabel: 'Zone 1: Desk',
+      label: 'Zone 1: Strategy Desk',
+    },
+    {
+      num: 2,
+      shortLabel: 'Zone 2: Lab',
+      label: 'Zone 2: Analytics Lab',
+    },
+    {
+      num: 3,
+      shortLabel: 'Zone 3: Ethics',
+      label: 'Zone 3: Ethics Boardroom',
+    },
   ];
 
   const safeTotal = Math.max(1, totalInSec || 4);
@@ -154,29 +280,29 @@ function MissionRoadmap({ currentSection, qIndex, totalInSec }) {
   return (
     <div className="max-w-xl mx-auto mt-2 pt-2 border-t border-slate-100 px-1 space-y-2">
       <div className="flex items-center justify-between">
-        {stages.map((st, idx) => {
-          const done = currentSection > st.num;
-          const active = currentSection === st.num;
+        {zones.map((z, idx) => {
+          const done = currentSection > z.num;
+          const active = currentSection === z.num;
           return (
-            <React.Fragment key={st.num}>
+            <React.Fragment key={z.num}>
               <div className="flex items-center gap-1.5 shrink-0">
                 <div
-                  className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-[11px] sm:text-xs font-bold transition-all ${
+                  className={`w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold transition-all ${
                     done
                       ? 'bg-[#0D9488] text-white'
                       : active
-                      ? 'bg-[#4A90E2] text-white ring-2 sm:ring-4 ring-blue-100'
+                      ? 'bg-[#4A90E2] text-white ring-2 sm:ring-4 ring-blue-100 shadow-xs'
                       : 'bg-slate-200 text-slate-500'
                   }`}
                 >
                   {done ? (
-                    <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                    <Check className="w-3.5 h-3.5" />
                   ) : (
-                    st.num
+                    <Building2 className="w-3.5 h-3.5" />
                   )}
                 </div>
                 <span
-                  className={`text-[11px] sm:text-xs font-semibold ${
+                  className={`text-[11px] sm:text-xs font-bold ${
                     active
                       ? 'text-[#4A90E2]'
                       : done
@@ -184,14 +310,14 @@ function MissionRoadmap({ currentSection, qIndex, totalInSec }) {
                       : 'text-slate-400'
                   }`}
                 >
-                  <span className="sm:hidden">{st.shortLabel}</span>
-                  <span className="hidden sm:inline">{st.label}</span>
+                  <span className="sm:hidden">{z.shortLabel}</span>
+                  <span className="hidden sm:inline">{z.label}</span>
                 </span>
               </div>
-              {idx < stages.length - 1 && (
+              {idx < zones.length - 1 && (
                 <div
-                  className={`flex-1 h-0.5 sm:h-1 mx-1.5 sm:mx-2 rounded-full transition-colors ${
-                    currentSection > st.num ? 'bg-[#0D9488]' : 'bg-slate-200'
+                  className={`flex-1 h-1 mx-1.5 sm:mx-2 rounded-full transition-colors ${
+                    currentSection > z.num ? 'bg-[#0D9488]' : 'bg-slate-200'
                   }`}
                 />
               )}
@@ -200,7 +326,7 @@ function MissionRoadmap({ currentSection, qIndex, totalInSec }) {
         })}
       </div>
 
-      {/* Smooth Challenge Fill Progress Bar with Glow */}
+      {/* Smooth Zone Fill Progress Bar with Glow */}
       <div className="flex items-center gap-2.5">
         <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden p-[1px]">
           <div
@@ -209,7 +335,7 @@ function MissionRoadmap({ currentSection, qIndex, totalInSec }) {
           />
         </div>
         <span className="text-[10px] font-extrabold text-[#0D9488] shrink-0">
-          Decision {qIndex + 1} of {safeTotal} ({challengePct}%)
+          Move {qIndex + 1}/{safeTotal} ({challengePct}%)
         </span>
       </div>
     </div>
@@ -243,7 +369,7 @@ function TimerPill({ seconds, isGamified }) {
 
 function DashboardView({ dashboard, isGamified }) {
   const maxBar = Math.max(...dashboard.bars.map((b) => b.value), 1);
-  const [terminalTab, setTerminalTab] = useState('all'); // 'all' | 'kpis' | 'charts'
+  const [terminalTab, setTerminalTab] = useState('all');
 
   const unitPrefix =
     dashboard.unitPrefix !== undefined ? dashboard.unitPrefix : '₹';
@@ -265,7 +391,6 @@ function DashboardView({ dashboard, isGamified }) {
             Talvexo Analytics Terminal
           </span>
 
-          {/* Interactive Metric Filter Tabs */}
           <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
             {[
               { id: 'all', label: 'All Metrics' },
@@ -960,7 +1085,6 @@ function CandidateAssessment() {
     let stampLabel = '';
     let nextStreak = streak;
 
-    // HR Section 3 uses 3 marks for optimal & 1 mark for partial; Marketing/Finance use 4 & 2
     const maxSec3Mark = activeStream === 'HR' ? 3 : 4;
     const isOptimal =
       opt.marks === maxSec3Mark || (section < 3 && opt.marks > 0);
@@ -1134,9 +1258,8 @@ function CandidateAssessment() {
     if (!isPreview && supabase) {
       const { error } = await supabase.from('responses').insert([payload]);
       if (error) {
-        setSubmitError(
-          'Could not save to database. Please check your connection and try submitting again.'
-        );
+        console.error('Supabase insert error:', error);
+        setSubmitError(`Could not save to database: ${error.message}`);
         setSubmitting(false);
         return;
       }
@@ -1380,7 +1503,7 @@ function CandidateAssessment() {
           {step === 'assessment' && (
             <div className="max-w-4xl mx-auto">
               {isGamified ? (
-                <MissionRoadmap
+                <OfficeZoneMap
                   currentSection={section}
                   qIndex={qIndex}
                   totalInSec={currentQuestions.length}
@@ -1868,7 +1991,7 @@ function CandidateAssessment() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-5 text-xs">
               <div className="p-3.5 rounded-xl bg-blue-50/60 border border-blue-200">
                 <div className="font-bold text-[#4A90E2]">
-                  Challenge 1 • 8m
+                  Zone 1: Desk • 8m
                 </div>
                 <div className="text-slate-700 font-medium mt-1">
                   {bank.sectionTitles[1]}
@@ -1876,7 +1999,7 @@ function CandidateAssessment() {
               </div>
               <div className="p-3.5 rounded-xl bg-teal-50/60 border border-teal-200">
                 <div className="font-bold text-[#0D9488]">
-                  Challenge 2 • 8m
+                  Zone 2: Lab • 8m
                 </div>
                 <div className="text-slate-700 font-medium mt-1">
                   {bank.sectionTitles[2]}
@@ -1884,7 +2007,7 @@ function CandidateAssessment() {
               </div>
               <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200">
                 <div className="font-bold text-[#D97706]">
-                  Challenge 3 • 6m
+                  Zone 3: Ethics • 6m
                 </div>
                 <div className="text-slate-700 font-medium mt-1">
                   {bank.sectionTitles[3]}
@@ -1900,7 +2023,7 @@ function CandidateAssessment() {
               }}
               className="mt-6 w-full py-3.5 rounded-xl bg-gradient-to-r from-[#4A90E2] to-[#0D9488] hover:opacity-95 text-white font-semibold text-sm shadow-md transition"
             >
-              Launch Challenge 1 →
+              Enter Zone 1: Strategy Desk →
             </button>
           </div>
         </main>
@@ -1993,36 +2116,16 @@ function CandidateAssessment() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-2">
-                <span className="font-semibold uppercase tracking-wide">
-                  {bank.sectionTitles[section]}
-                </span>
-                <span className="font-bold text-slate-700">
-                  Decision {qIndex + 1} of {currentQuestions.length}
-                </span>
-              </div>
+              {/* VISUAL SCENARIO CARD */}
+              <ScenarioVisualCard
+                q={currentQuestions[qIndex]}
+                section={section}
+              />
 
-              {section !== 3 && (
-                <div className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-[#0D9488] mb-3">
-                  {currentQuestions[qIndex].tag}
-                </div>
-              )}
-
-              {section === 1 && currentQuestions[qIndex].briefStats && (
-                <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-3.5">
-                  {currentQuestions[qIndex].briefStats.map((stat, sIdx) => (
-                    <span
-                      key={sIdx}
-                      className="px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 text-[11px] sm:text-xs font-bold text-[#1E3A8A]"
-                    >
-                      {stat}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <h3 className="text-base sm:text-lg font-semibold leading-relaxed text-[#2C2C2C]">
-                {currentQuestions[qIndex].question}
+              {/* CRISP 1-LINE DECISION PROMPT */}
+              <h3 className="text-base sm:text-lg font-bold leading-snug text-[#2C2C2C]">
+                {currentQuestions[qIndex].prompt ||
+                  currentQuestions[qIndex].question}
               </h3>
 
               {/* TOKEN SPEND ANIMATION & DECODED INTEL BOX */}
@@ -2068,7 +2171,7 @@ function CandidateAssessment() {
                 )}
               </div>
 
-              {/* WORKPLACE ACTION RESPONSE BUTTONS */}
+              {/* WORKPLACE ACTION RESPONSE BUTTONS WITH BOLD ACTION TITLES */}
               <div className="mt-5 space-y-3">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   {section === 1
@@ -2088,7 +2191,7 @@ function CandidateAssessment() {
                       type="button"
                       disabled={Boolean(popup)}
                       onClick={() => handleGamifiedAnswer(opt)}
-                      className={`w-full min-h-[54px] text-left p-3.5 sm:p-4 transition-all flex items-start gap-3 sm:gap-3.5 rounded-xl border-2 active:scale-[0.99] cursor-pointer group ${
+                      className={`w-full min-h-[56px] text-left p-3.5 sm:p-4 transition-all flex items-start gap-3 sm:gap-3.5 rounded-xl border-2 active:scale-[0.99] cursor-pointer group ${
                         isPicked
                           ? 'border-[#0D9488] bg-teal-50/70 ring-2 ring-teal-200'
                           : 'border-slate-200 hover:border-[#4A90E2] hover:bg-blue-50/40'
@@ -2116,9 +2219,16 @@ function CandidateAssessment() {
                           {opt.id}
                         </span>
                       )}
-                      <span className="text-sm leading-relaxed text-[#2C2C2C]">
-                        {opt.text}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        {opt.title && (
+                          <div className="text-xs font-extrabold uppercase tracking-wide text-[#0D9488] mb-0.5">
+                            {opt.title}
+                          </div>
+                        )}
+                        <div className="text-sm leading-relaxed text-[#2C2C2C]">
+                          {opt.text}
+                        </div>
+                      </div>
                     </button>
                   );
                 })}
@@ -2225,7 +2335,7 @@ function CandidateAssessment() {
               <Award className="w-8 h-8" />
             </div>
             <div className="text-xs font-bold uppercase tracking-wider text-[#0D9488]">
-              Challenge {badgeTransitionSec} Cleared • {liveXp} XP Earned
+              Zone {badgeTransitionSec} Cleared • {liveXp} XP Earned
             </div>
             <h2 className="text-xl sm:text-2xl font-bold mt-1">
               {bank.sectionBadges[badgeTransitionSec].title}
@@ -2440,7 +2550,7 @@ function CandidateAssessment() {
                   <div className="mt-5 space-y-3 text-left text-xs">
                     <div>
                       <div className="flex justify-between font-semibold mb-1">
-                        <span>Challenge 1: {bank.sectionTitles[1]}</span>
+                        <span>Zone 1: {bank.sectionTitles[1]}</span>
                         <span>{s1} / 8 XP</span>
                       </div>
                       <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -2452,7 +2562,7 @@ function CandidateAssessment() {
                     </div>
                     <div>
                       <div className="flex justify-between font-semibold mb-1">
-                        <span>Challenge 2: {bank.sectionTitles[2]}</span>
+                        <span>Zone 2: {bank.sectionTitles[2]}</span>
                         <span>{s2} / 10 XP</span>
                       </div>
                       <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -2464,7 +2574,7 @@ function CandidateAssessment() {
                     </div>
                     <div>
                       <div className="flex justify-between font-semibold mb-1">
-                        <span>Challenge 3: {bank.sectionTitles[3]}</span>
+                        <span>Zone 3: {bank.sectionTitles[3]}</span>
                         <span>{s3} / 12 XP</span>
                       </div>
                       <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -2487,7 +2597,7 @@ function CandidateAssessment() {
                         {bank.sectionBadges[num].title}
                       </div>
                       <div className="text-[11px] text-amber-700 mt-0.5">
-                        Challenge {num}
+                        Zone {num}
                       </div>
                     </div>
                   ))}
