@@ -190,9 +190,15 @@ export const QUESTION_BANK = {
         tag: 'Regional Sales Chart • Budget Reallocation',
         visualType: 'growth',
         visualTitle: 'East Zone Turnaround Allocation',
-        visualSubtitle: 'Check East Zone baseline in the Regional Sales chart above • +₹15L budget @ 3x return',
-        prompt: 'What will East Zone’s new quarterly revenue be after the 3x campaign return?',
-        clue: 'Rohan’s Note: A 3x incremental return on ₹15L adds ₹45L in new sales on top of East Zone’s existing ₹210L baseline.',
+        visualSubtitle: 'Check East Zone baseline in the Regional Sales chart above',
+        briefStats: [
+          { label: 'Target Zone', value: 'East Zone' },
+          { label: 'Fresh Promo Budget', value: '+₹15 Lakhs' },
+          { label: 'Expected ROI', value: '3x Incremental Return' },
+        ],
+        prompt:
+          'If you allocate ₹15L of fresh budget to East Zone and achieve a 3x return, what will its new quarterly revenue be?',
+        clue: 'Rohan’s Note: Look up East Zone’s current sales in the chart above, then add ₹45L (3 × ₹15L) in incremental sales.',
         question:
           'Looking at the Regional Quarterly Sales chart, East Zone (₹210L) currently lags behind all other regions. If you allocate ₹15L of fresh promotional budget to East Zone and achieve a 3x incremental revenue return on that spend, what will East Zone’s new quarterly revenue be?',
         options: [
@@ -207,7 +213,12 @@ export const QUESTION_BANK = {
         visualType: 'market',
         visualTitle: 'Core Revenue Defense Strategy',
         visualSubtitle: 'Inspect the Customer Segment Revenue Share breakdown in the terminal above',
-        prompt: 'Which commercial initiative best protects this core revenue base?',
+        briefStats: [
+          { label: 'Top 2 Segments', value: 'Urban Mid + Tier-2' },
+          { label: 'Threat', value: 'Local Price Rivals' },
+        ],
+        prompt:
+          'Which commercial initiative best protects your two largest revenue segments against local price competitors?',
         clue: 'Rohan’s Note: Protect where 70% of your revenue lives right now using value-added trade incentives rather than abandoning core segments or slashing prices blindly.',
         question:
           'According to the Customer Segment Revenue Share chart, Urban Mid (40%) and Tier-2 Towns (30%) generate 70% of total company revenue. Which commercial initiative best protects this core revenue base against local price competitors?',
@@ -552,8 +563,13 @@ export const QUESTION_BANK = {
         tag: 'Comparative P&L Table • Margin Diagnosis',
         visualType: 'discount',
         visualTitle: 'Q4 Profit Contraction Diagnosis',
-        visualSubtitle: 'Compare Q3 vs. Q4 margins in the Comparative P&L Summary table above',
-        prompt: 'What is the primary financial cause of the Q4 Net Profit drop?',
+        visualSubtitle: 'Compare Q3 vs. Q4 line items in the Comparative P&L table above',
+        briefStats: [
+          { label: 'Period Compared', value: 'Q3 vs. Q4' },
+          { label: 'Anomaly', value: 'Revenue Up, Net Profit Down' },
+        ],
+        prompt:
+          'Despite Q4 revenue rising, Net Profit declined—what is the primary financial cause in the P&L table?',
         clue: 'Rohan’s Note: Compare the percentage-of-revenue changes in the P&L table: OpEx stayed flat around ~24%, whereas COGS jumped 3 percentage points.',
         question:
           'Looking at the Comparative P&L table, Net Profit fell from ₹87L in Q3 to ₹80.6L in Q4 despite revenue rising to ₹620L. What is the primary financial cause of this profit contraction?',
@@ -584,7 +600,12 @@ export const QUESTION_BANK = {
         visualType: 'invoice',
         visualTitle: 'Liquidity & Working Capital Alert',
         visualSubtitle: 'Inspect Current Ratio and Inventory Days on the KPI cards above',
-        prompt: 'What immediate financial risk do these ratio shifts signal?',
+        briefStats: [
+          { label: 'Metrics Flagged', value: 'Current Ratio & Inventory Days' },
+          { label: 'Status', value: 'Below Industry Norm' },
+        ],
+        prompt:
+          'Based on the Current Ratio and Inventory Days shown above, what immediate financial risk does this signal?',
         clue: 'Rohan’s Note: Current Ratio measures short-term liquidity (Current Assets vs. Current Liabilities), and rising Inventory Days means stock is converting to cash slower.',
         question:
           'Looking at the Ratio Cards, Talvexo’s Current Ratio is 1.15x (below the 1.50x industry benchmark) while Inventory Days jumped from 52 to 68 days. What immediate risk does this signal?',
@@ -949,7 +970,12 @@ export const QUESTION_BANK = {
         visualType: 'funnel',
         visualTitle: 'Hiring Pipeline Bottleneck',
         visualSubtitle: 'Review the Hiring Pipeline Breakdown percentages in the terminal above',
-        prompt: 'What is the best immediate step for the HR team?',
+        briefStats: [
+          { label: 'Bottleneck Stage', value: 'Applications Screened' },
+          { label: 'Next Funnel Step', value: 'Interviews Scheduled' },
+        ],
+        prompt:
+          'Most candidates are stuck at the Applications Screened stage—what is the best immediate step for the HR team?',
         clue: 'Focus on moving shortlisted candidates from screening into active interview slots.',
         question:
           'Most candidates in the hiring pipeline are in the "Applications Screened" stage (60%), while only 25% have interviews scheduled. What is the best immediate step for the HR team?',
@@ -979,8 +1005,13 @@ export const QUESTION_BANK = {
         tag: 'Employee Relations',
         visualType: 'growth',
         visualTitle: 'Operations Team Check-In Dip',
-        visualSubtitle: 'Review the Operations team profile in the terminal above',
-        prompt: 'What is the most constructive first step for an HR Executive?',
+        visualSubtitle: 'Review the Operations department headcount in the terminal above',
+        briefStats: [
+          { label: 'Department', value: 'Operations Team' },
+          { label: 'Observation', value: 'Drop in Weekly Check-Ins' },
+        ],
+        prompt:
+          'The Operations team noticed a slight drop in weekly check-ins this month—what is the most constructive first step for an HR Executive?',
         clue: 'Start by listening to the team lead before issuing strict warnings.',
         question:
           'Operations has 35 employees and noticed a slight drop in weekly team check-ins this month. What is the most constructive first step for an HR Executive?',
@@ -1010,9 +1041,14 @@ export const QUESTION_BANK = {
         tag: 'Resource Support',
         visualType: 'package',
         visualTitle: 'HR & Admin Onboarding Support',
-        visualSubtitle: 'Check current HR & Admin headcount in the terminal above + 3 incoming interns',
-        prompt: 'How many total people will be working in HR & Admin next week?',
-        clue: 'Look up the HR & Admin bar in the terminal above, then add the 3 incoming interns.',
+        visualSubtitle: 'Check current HR & Admin headcount in the terminal above',
+        briefStats: [
+          { label: 'Department', value: 'HR & Admin' },
+          { label: 'Incoming Next Week', value: '+3 Onboarding Interns' },
+        ],
+        prompt:
+          'With 3 new interns joining HR & Admin next week, how many total people will be working in the department?',
+        clue: 'Look up the current HR & Admin bar in the terminal above, then add the 3 incoming interns.',
         question:
           'HR & Admin currently has 15 staff members, and 3 interns are joining next week to help with campus onboarding. How many total people will be working in HR & Admin next week?',
         options: [
