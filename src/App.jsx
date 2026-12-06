@@ -2170,7 +2170,7 @@ function CandidateAssessment() {
                 )}
               </div>
 
-              {/* WORKPLACE ACTION RESPONSE BUTTONS WITH BOLD ACTION TITLES */}
+              {/* WORKPLACE ACTION RESPONSE BUTTONS (NO GIVEAWAY TITLES) */}
               <div className="mt-5 space-y-3">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   {section === 1
@@ -2181,12 +2181,13 @@ function CandidateAssessment() {
                 </div>
                 {currentQuestions[qIndex].options.map((opt) => {
                   const isPicked =
+                    Boolean(popup) &&
                     answers[section]?.[currentQuestions[qIndex].id]?.selected ===
-                    opt.id;
+                      opt.id;
 
                   return (
                     <button
-                      key={opt.id}
+                      key={`${currentQuestions[qIndex].id}_${opt.id}`}
                       type="button"
                       disabled={Boolean(popup)}
                       onClick={() => handleGamifiedAnswer(opt)}
@@ -2219,11 +2220,6 @@ function CandidateAssessment() {
                         </span>
                       )}
                       <div className="min-w-0 flex-1">
-                        {opt.title && (
-                          <div className="text-xs font-extrabold uppercase tracking-wide text-[#0D9488] mb-0.5">
-                            {opt.title}
-                          </div>
-                        )}
                         <div className="text-sm leading-relaxed text-[#2C2C2C]">
                           {opt.text}
                         </div>
