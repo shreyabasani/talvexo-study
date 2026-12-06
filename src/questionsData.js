@@ -190,32 +190,32 @@ export const QUESTION_BANK = {
         tag: 'Regional Sales Chart • Budget Reallocation',
         visualType: 'growth',
         visualTitle: 'East Zone Turnaround Allocation',
-        visualSubtitle: 'Current Baseline: ₹210L • Fresh Budget: ₹15L @ 3x Return',
+        visualSubtitle: 'Check East Zone baseline in the Regional Sales chart above • +₹15L budget @ 3x return',
         prompt: 'What will East Zone’s new quarterly revenue be after the 3x campaign return?',
         clue: 'Rohan’s Note: A 3x incremental return on ₹15L adds ₹45L in new sales on top of East Zone’s existing ₹210L baseline.',
         question:
           'Looking at the Regional Quarterly Sales chart, East Zone (₹210L) currently lags behind all other regions. If you allocate ₹15L of fresh promotional budget to East Zone and achieve a 3x incremental revenue return on that spend, what will East Zone’s new quarterly revenue be?',
         options: [
-          { id: 'A', title: '1x Spend Add-On', text: '₹225L', marks: 0 },
-          { id: 'B', title: '3x Incremental Lift', text: '₹255L', marks: 2 },
-          { id: 'C', title: '2x Spend Add-On', text: '₹240L', marks: 0 },
+          { id: 'A', text: '₹225L', marks: 0 },
+          { id: 'B', text: '₹255L', marks: 2 },
+          { id: 'C', text: '₹240L', marks: 0 },
         ],
       },
       {
         id: 'M_S2_Q2',
         tag: 'Customer Segment Data • Retention Strategy',
         visualType: 'market',
-        visualTitle: 'Core Revenue Defense (70% Base)',
-        visualSubtitle: 'Urban Mid (40%) + Tier-2 Towns (30%) vs. Local Rivals',
-        prompt: 'Which commercial initiative best protects this 70% core revenue base?',
+        visualTitle: 'Core Revenue Defense Strategy',
+        visualSubtitle: 'Inspect the Customer Segment Revenue Share breakdown in the terminal above',
+        prompt: 'Which commercial initiative best protects this core revenue base?',
         clue: 'Rohan’s Note: Protect where 70% of your revenue lives right now using value-added trade incentives rather than abandoning core segments or slashing prices blindly.',
         question:
           'According to the Customer Segment Revenue Share chart, Urban Mid (40%) and Tier-2 Towns (30%) generate 70% of total company revenue. Which commercial initiative best protects this core revenue base against local price competitors?',
         options: [
           {
             id: 'A',
-            title: 'Pivot to Rural (12%)',
-            text: 'Shift 80% of national advertising spend exclusively into Rural markets where current share is 12%.',
+            title: 'Pivot to Rural Segment',
+            text: 'Shift 80% of national advertising spend exclusively into Rural markets.',
             marks: 0,
           },
           {
@@ -274,9 +274,9 @@ export const QUESTION_BANK = {
         question:
           'Talvexo is launching a sugar-free digestive biscuit specifically formulated for working professionals aged 28–45 managing workplace stress and irregular meals. In the STP framework, selecting this specific consumer group represents which step?',
         options: [
-          { id: 'A', title: 'Step 3: Positioning', text: 'Positioning', marks: 0 },
-          { id: 'B', title: 'Step 2: Targeting', text: 'Targeting', marks: 2 },
-          { id: 'C', title: 'Channel Rollout', text: 'Mass Distribution', marks: 0 },
+          { id: 'A', text: 'Positioning', marks: 0 },
+          { id: 'B', text: 'Targeting', marks: 2 },
+          { id: 'C', text: 'Mass Distribution', marks: 0 },
         ],
       },
       {
@@ -552,7 +552,7 @@ export const QUESTION_BANK = {
         tag: 'Comparative P&L Table • Margin Diagnosis',
         visualType: 'discount',
         visualTitle: 'Q4 Profit Contraction Diagnosis',
-        visualSubtitle: 'Revenue: ₹580L → ₹620L | Net Profit: ₹87.0L → ₹80.6L',
+        visualSubtitle: 'Compare Q3 vs. Q4 margins in the Comparative P&L Summary table above',
         prompt: 'What is the primary financial cause of the Q4 Net Profit drop?',
         clue: 'Rohan’s Note: Compare the percentage-of-revenue changes in the P&L table: OpEx stayed flat around ~24%, whereas COGS jumped 3 percentage points.',
         question:
@@ -583,7 +583,7 @@ export const QUESTION_BANK = {
         tag: 'Ratio Cards • Liquidity Risk Diagnosis',
         visualType: 'invoice',
         visualTitle: 'Liquidity & Working Capital Alert',
-        visualSubtitle: 'Current Ratio: 1.15x (Norm: 1.50x) • Inventory Days: 52d → 68d',
+        visualSubtitle: 'Inspect Current Ratio and Inventory Days on the KPI cards above',
         prompt: 'What immediate financial risk do these ratio shifts signal?',
         clue: 'Rohan’s Note: Current Ratio measures short-term liquidity (Current Assets vs. Current Liabilities), and rising Inventory Days means stock is converting to cash slower.',
         question:
@@ -684,19 +684,16 @@ export const QUESTION_BANK = {
         options: [
           {
             id: 'A',
-            title: 'Increases to 1.1875x',
             text: 'The Current Ratio increases from 1.15x to 1.1875x.',
             marks: 2,
           },
           {
             id: 'B',
-            title: 'Drops Below 1.00x',
             text: 'The Current Ratio drops below 1.00x.',
             marks: 0,
           },
           {
             id: 'C',
-            title: 'Remains at 1.15x',
             text: 'The Current Ratio stays mathematically unchanged at 1.15x.',
             marks: 0,
           },
@@ -934,16 +931,16 @@ export const QUESTION_BANK = {
         id: 'hr_s2_q1',
         tag: 'Workforce Overview',
         visualType: 'market',
-        visualTitle: 'Company Headcount Distribution (120 Staff)',
-        visualSubtitle: 'Sales (45) • Operations (35) • Tech (25) • HR & Admin (15)',
+        visualTitle: 'Department Headcount Review',
+        visualSubtitle: 'Inspect the Department Headcount bars in the Analytics Terminal above',
         prompt: 'Which department currently has the largest team size?',
-        clue: 'Compare the four department bars—Sales stands at 45 employees.',
+        clue: 'Compare the four department bars in the terminal above to spot the longest bar.',
         question:
           'Looking at the Department Headcount snapshot above, which department currently has the largest team size?',
         options: [
-          { id: 'A', title: '35 Staff', text: 'Operations', marks: 0 },
-          { id: 'B', title: '45 Staff', text: 'Sales', marks: 2.5 },
-          { id: 'C', title: '25 Staff', text: 'Tech', marks: 0 },
+          { id: 'A', text: 'Operations', marks: 0 },
+          { id: 'B', text: 'Sales', marks: 2.5 },
+          { id: 'C', text: 'Tech', marks: 0 },
         ],
       },
       {
@@ -951,7 +948,7 @@ export const QUESTION_BANK = {
         tag: 'Talent Acquisition',
         visualType: 'funnel',
         visualTitle: 'Hiring Pipeline Bottleneck',
-        visualSubtitle: '60% Screened vs. Only 25% Interviews Scheduled',
+        visualSubtitle: 'Review the Hiring Pipeline Breakdown percentages in the terminal above',
         prompt: 'What is the best immediate step for the HR team?',
         clue: 'Focus on moving shortlisted candidates from screening into active interview slots.',
         question:
@@ -981,8 +978,8 @@ export const QUESTION_BANK = {
         id: 'hr_s2_q3',
         tag: 'Employee Relations',
         visualType: 'growth',
-        visualTitle: 'Operations Team Check-In Dip (35 Staff)',
-        visualSubtitle: 'Slight Drop in Weekly Team Check-Ins This Month',
+        visualTitle: 'Operations Team Check-In Dip',
+        visualSubtitle: 'Review the Operations team profile in the terminal above',
         prompt: 'What is the most constructive first step for an HR Executive?',
         clue: 'Start by listening to the team lead before issuing strict warnings.',
         question:
@@ -1013,15 +1010,15 @@ export const QUESTION_BANK = {
         tag: 'Resource Support',
         visualType: 'package',
         visualTitle: 'HR & Admin Onboarding Support',
-        visualSubtitle: 'Current Staff: 15 • Incoming Onboarding Interns: +3 Next Week',
+        visualSubtitle: 'Check current HR & Admin headcount in the terminal above + 3 incoming interns',
         prompt: 'How many total people will be working in HR & Admin next week?',
-        clue: 'Add the 3 incoming interns to the existing 15 HR & Admin staff.',
+        clue: 'Look up the HR & Admin bar in the terminal above, then add the 3 incoming interns.',
         question:
           'HR & Admin currently has 15 staff members, and 3 interns are joining next week to help with campus onboarding. How many total people will be working in HR & Admin next week?',
         options: [
-          { id: 'A', title: 'Subtracted 3', text: '12', marks: 0 },
-          { id: 'B', title: 'Unchanged Count', text: '15', marks: 0 },
-          { id: 'C', title: '15 Staff + 3 Interns', text: '18', marks: 2.5 },
+          { id: 'A', text: '12', marks: 0 },
+          { id: 'B', text: '15', marks: 0 },
+          { id: 'C', text: '18', marks: 2.5 },
         ],
       },
     ],
@@ -1199,12 +1196,6 @@ export const SURVEY_ITEMS = [
     id: 'q9',
     section: 'Organizational Attractiveness',
     text: "This experience gave me a positive impression of the organization's culture.",
-  },
-  {
-    id: 'attn_check',
-    section: 'Data Quality Check',
-    text: 'To confirm you are reading carefully, please select "4" for this statement.',
-    expectedValue: 4,
   },
   {
     id: 'q10',
