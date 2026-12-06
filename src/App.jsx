@@ -960,8 +960,12 @@ function CandidateAssessment() {
     let stampLabel = '';
     let nextStreak = streak;
 
-    const isOptimal = opt.marks === 4 || (section < 3 && opt.marks > 0);
-    const isPartial = section === 3 && opt.marks >= 1 && opt.marks < 4;
+    // HR Section 3 uses 3 marks for optimal & 1 mark for partial; Marketing/Finance use 4 & 2
+    const maxSec3Mark = activeStream === 'HR' ? 3 : 4;
+    const isOptimal =
+      opt.marks === maxSec3Mark || (section < 3 && opt.marks > 0);
+    const isPartial =
+      section === 3 && opt.marks > 0 && opt.marks < maxSec3Mark;
 
     if (isOptimal) {
       safePlaySound('playSuccess');
@@ -2505,4 +2509,614 @@ function CandidateAssessment() {
       {step === 'debrief' && (
         <main className="max-w-xl mx-auto px-4 sm:px-5 py-12 sm:py-16">
           <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-8 shadow-xs">
-            <div className="flex items-center gap-2 text-[#0D9488]
+            <div className="flex items-center gap-2 text-[#0D9488] font-bold text-lg mb-3">
+              <CheckCircle2 className="w-6 h-6 shrink-0" />
+              <span>Submission Recorded</span>
+            </div>
+
+            <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+              <p>
+                Thank you for participating in this research study. Your
+                responses have been recorded and will be used solely for
+                academic research purposes. Your data is completely confidential
+                and anonymous.
+              </p>
+              <p>
+                This assessment was part of an academic research study examining
+                different campus recruitment assessment formats and their effect
+                on candidate experience. Talvexo is a fictional company created
+                solely for the purposes of this research study.
+              </p>
+              <p>
+                We kindly request that you do not discuss the format or content
+                of this assessment with fellow students who have not yet
+                completed it, as this may affect the quality of the research.
+              </p>
+            </div>
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}
+
+// ---------------- ADMIN DASHBOARD (/admin) ----------------
+
+function AdminPanel() {
+  const [authed, setAuthed] = useState(false);
+  const [pwd, setPwd] = useState('');
+  const [err, setErr] = useState('');
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [modeFilter, setModeFilter] = useState('All');
+  const [streamFilter, setStreamFilter] = useState('All');
+
+  const [editingCell, setEditingCell] = useState(null);
+  const [editValue, setEditValue] = useState('');
+  const [savingCell, setSavingCell] = useState(false);
+  const [saveBanner, setSaveBanner] = useState('');
+
+  async function fetchRows() {
+    if (!supabase) return;
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('responses')
+      .select('*')
+      .order('submitted_at', { ascending: false });
+    if (!error && data) {
+      setRows(data);
+    }
+    setLoading(false);
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    if (pwd === ADMIN_PASSWORD) {
+      setAuthed(true);
+      setErr('');
+      fetchRows();
+    } else {
+      setErr('Incorrect password.');
+    }
+  }
+
+  function startEditing(row, field) {
+    setSaveBanner('');
+    setEditingCell({ id: row.id, field });
+    if (field === 'attention_check_passed') {
+      setEditValue(
+        row.attention_check_passed === true
+          ? 'true'
+          : row.attention_check_passed === false
+          ? 'false'
+          : ''
+      );
+    } else {
+      setEditValue(row[field] ?? '');
+    }
+  }
+
+  async function commitEdit(row, field) {
+    if (!editingCell || savingCell) return;
+    setSavingCell(true);
+
+    let parsedValue = editValue;
+    const numericFields = [
+      'total_score',
+      'tokens_used',
+      'tab_switches',
+      'engagement_avg',
+      'fairness_avg',
+    ];
+
+    if (numericFields.includes(field)) {
+      parsedValue = editValue === '' ? null : Number(editValue);
+      if (Number.isNaN(parsedValue)) {
+        setSaveBanner('Invalid number entered.');
+        setSavingCell(false);
+        setEditingCell(null);
+        return;
+      }
+    } else if (field === 'attention_check_passed') {
+      if (editValue === 'true') parsedValue = true;
+      else if (editValue === 'false') parsedValue = false;
+      else parsedValue = null;
+    } else {
+      parsedValue = String(editValue).trim();
+    }
+
+    const { error } = await supabase
+      .from('responses')
+      .update({ [field]: parsedValue })
+      .eq('id', row.id);
+
+    if (error) {
+      setSaveBanner(`Update failed: ${error.message}`);
+    } else {
+      setRows((prev) =>
+        prev.map((r) => (r.id === row.id ? { ...r, [field]: parsedValue } : r))
+      );
+      setSaveBanner('Saved to Supabase.');
+      setTimeout(() => setSaveBanner(''), 2000);
+    }
+
+    setSavingCell(false);
+    setEditingCell(null);
+  }
+
+  function renderEditableCell(
+    row,
+    field,
+    displayNode,
+    inputType = 'text',
+    options = null
+  ) {
+    const isEditing =
+      editingCell && editingCell.id === row.id && editingCell.field === field;
+
+    if (isEditing) {
+      if (options) {
+        return (
+          <select
+            autoFocus
+            value={editValue}
+            onChange={(e) => setEditValue(e.target.value)}
+            onBlur={() => commitEdit(row, field)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitEdit(row, field);
+              if (e.key === 'Escape') setEditingCell(null);
+            }}
+            className="border border-[#4A90E2] rounded px-2 py-1 text-xs bg-white focus:outline-none"
+          >
+            {options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        );
+      }
+
+      return (
+        <input
+          autoFocus
+          type={inputType}
+          step={inputType === 'number' ? 'any' : undefined}
+          value={editValue}
+          onChange={(e) => setEditValue(e.target.value)}
+          onBlur={() => commitEdit(row, field)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitEdit(row, field);
+            if (e.key === 'Escape') setEditingCell(null);
+          }}
+          className="w-full min-w-[70px] border border-[#4A90E2] rounded px-2 py-1 text-xs bg-white focus:outline-none"
+        />
+      );
+    }
+
+    return (
+      <div
+        onClick={() => startEditing(row, field)}
+        title="Click to edit cell"
+        className="cursor-pointer rounded px-1.5 py-1 -mx-1.5 hover:bg-blue-50/80 hover:ring-1 hover:ring-blue-200 transition"
+      >
+        {displayNode}
+      </div>
+    );
+  }
+
+  if (!authed) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 font-sans">
+        <form
+          onSubmit={handleLogin}
+          className="max-w-sm w-full bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4"
+        >
+          <div className="flex items-center gap-2 font-bold text-lg">
+            <ShieldCheck className="w-5 h-5 text-[#4A90E2]" />
+            <span>Research Admin Login</span>
+          </div>
+          {err && <div className="text-xs text-red-600 font-medium">{err}</div>}
+          <input
+            type="password"
+            value={pwd}
+            onChange={(e) => setPwd(e.target.value)}
+            placeholder="Enter Admin Password"
+            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-base sm:text-sm"
+          />
+          <button
+            type="submit"
+            className="w-full py-2.5 rounded-lg bg-[#4A90E2] text-white font-semibold text-sm"
+          >
+            Access Dashboard
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  const filtered = rows.filter((r) => {
+    if (modeFilter !== 'All' && r.mode_assigned !== modeFilter) return false;
+    if (streamFilter !== 'All' && r.stream !== streamFilter) return false;
+    return true;
+  });
+
+  const gamifiedRows = rows.filter((r) => r.mode_assigned === 'Gamified');
+  const tradRows = rows.filter((r) => r.mode_assigned === 'Traditional');
+
+  const avg = (arr, key) =>
+    arr.length
+      ? (arr.reduce((s, r) => s + Number(r[key] || 0), 0) / arr.length).toFixed(2)
+      : '0.00';
+
+  function exportSPSSCSV() {
+    if (!filtered.length) return;
+    const spssHeaders = [
+      'submitted_at',
+      'full_name',
+      'college_name',
+      'email',
+      'gender',
+      'gender_code',
+      'age',
+      'gaming_frequency',
+      'gaming_type',
+      'prior_gamified_experience',
+      'prior_exp_code',
+      'stream',
+      'stream_code',
+      'mode_assigned',
+      'mode_code',
+      'random_decimal',
+      'device_type',
+      'section1_score',
+      'section2_score',
+      'section3_score',
+      'total_score',
+      'section1_time_seconds',
+      'section2_time_seconds',
+      'section3_time_seconds',
+      'tokens_used',
+      'tab_switches',
+      'manipulation_check_format',
+      'manipulation_check_tokens',
+      'mc_tokens_code',
+      'attention_check_passed',
+      'q1',
+      'q2',
+      'q3',
+      'q4',
+      'q5',
+      'q6',
+      'q7',
+      'q8',
+      'q9',
+      'q10',
+      'q11',
+      'q12',
+      'engagement_avg',
+      'fairness_avg',
+      'attractiveness_avg',
+      'clarity_competence_avg',
+      'performance_badge_tier',
+      'open_feedback',
+      'question_timings',
+    ];
+
+    const csvLines = [
+      spssHeaders.join(','),
+      ...filtered.map((r) => {
+        const mapped = {
+          submitted_at: r.submitted_at ?? '',
+          full_name: r.full_name ?? '',
+          college_name: r.college_name ?? '',
+          email: r.email ?? '',
+          gender: r.gender ?? '',
+          gender_code:
+            r.gender === 'Male' ? 1 : r.gender === 'Female' ? 2 : 3,
+          age: r.age ?? '',
+          gaming_frequency: r.gaming_frequency ?? '',
+          gaming_type: r.gaming_type ?? '',
+          prior_gamified_experience: r.prior_gamified_experience ?? '',
+          prior_exp_code: r.prior_gamified_experience === 'Yes' ? 1 : 0,
+          stream: r.stream ?? '',
+          stream_code:
+            r.stream === 'Finance' ? 2 : r.stream === 'HR' ? 3 : 1,
+          mode_assigned: r.mode_assigned ?? '',
+          mode_code: r.mode_assigned === 'Gamified' ? 1 : 0,
+          random_decimal: r.random_decimal ?? '',
+          device_type: r.device_type ?? '',
+          section1_score: r.section1_score ?? 0,
+          section2_score: r.section2_score ?? 0,
+          section3_score: r.section3_score ?? 0,
+          total_score: r.total_score ?? 0,
+          section1_time_seconds: r.section1_time_seconds ?? 0,
+          section2_time_seconds: r.section2_time_seconds ?? 0,
+          section3_time_seconds: r.section3_time_seconds ?? 0,
+          tokens_used: r.tokens_used ?? 0,
+          tab_switches: r.tab_switches ?? 0,
+          manipulation_check_format: r.manipulation_check ?? '',
+          manipulation_check_tokens: r.manipulation_check_tokens ?? '',
+          mc_tokens_code: r.manipulation_check_tokens === 'Yes' ? 1 : 0,
+          attention_check_passed:
+            r.attention_check_passed === true
+              ? 1
+              : r.attention_check_passed === false
+              ? 0
+              : '',
+          q1: r.q1 ?? '',
+          q2: r.q2 ?? '',
+          q3: r.q3 ?? '',
+          q4: r.q4 ?? '',
+          q5: r.q5 ?? '',
+          q6: r.q6 ?? '',
+          q7: r.q7 ?? '',
+          q8: r.q8 ?? '',
+          q9: r.q9 ?? '',
+          q10: r.q10 ?? '',
+          q11: r.q11 ?? '',
+          q12: r.q12 ?? '',
+          engagement_avg: r.engagement_avg ?? '',
+          fairness_avg: r.fairness_avg ?? '',
+          attractiveness_avg: r.attractiveness_avg ?? '',
+          clarity_competence_avg: r.clarity_competence_avg ?? '',
+          performance_badge_tier: r.performance_badge_tier ?? '',
+          open_feedback: r.open_feedback ?? '',
+          question_timings: r.question_timings
+            ? JSON.stringify(r.question_timings)
+            : '',
+        };
+
+        return spssHeaders
+          .map((h) => `"${String(mapped[h] ?? '').replace(/"/g, '""')}"`)
+          .join(',');
+      }),
+    ];
+
+    const blob = new Blob([csvLines.join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `talvexo_SPSS_ready_${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+    a.click();
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-[#2C2C2C]">
+      <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 font-bold text-lg">
+          <BarChart3 className="w-5 h-5 text-[#4A90E2]" />
+          <span>Talvexo Research Dashboard</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/?preview=true&mode=gamified&stream=marketing"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-teal-50 text-[#0D9488] border border-teal-200 text-xs font-semibold"
+          >
+            <Eye className="w-4 h-4" />
+            Open Full Preview Sandbox
+          </a>
+          <button
+            onClick={fetchRows}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Refresh
+          </button>
+          <button
+            onClick={() => setAuthed(false)}
+            className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-semibold"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <div className="text-xs text-slate-500">Total Completed</div>
+            <div className="text-2xl font-bold mt-1">{rows.length}</div>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <div className="text-xs text-slate-500">Mode Split (B / A)</div>
+            <div className="text-2xl font-bold mt-1">
+              {gamifiedRows.length} / {tradRows.length}
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <div className="text-xs text-slate-500">Avg Enjoyment (B vs A)</div>
+            <div className="text-lg font-bold mt-1 text-[#0D9488]">
+              {avg(gamifiedRows, 'engagement_avg')} vs{' '}
+              {avg(tradRows, 'engagement_avg')}
+            </div>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <div className="text-xs text-slate-500">Avg Fairness (B vs A)</div>
+            <div className="text-lg font-bold mt-1 text-[#4A90E2]">
+              {avg(gamifiedRows, 'fairness_avg')} vs{' '}
+              {avg(tradRows, 'fairness_avg')}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={modeFilter}
+              onChange={(e) => setModeFilter(e.target.value)}
+              className="border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium bg-white"
+            >
+              <option value="All">All Modes</option>
+              <option value="Gamified">Gamified (B) Only</option>
+              <option value="Traditional">Traditional (A) Only</option>
+            </select>
+            <select
+              value={streamFilter}
+              onChange={(e) => setStreamFilter(e.target.value)}
+              className="border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium bg-white"
+            >
+              <option value="All">All Streams</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Finance">Finance</option>
+              <option value="HR">HR</option>
+            </select>
+            <span className="text-[11px] text-slate-500">
+              Tip: Click any cell in the table below to edit and press Enter to save.
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {saveBanner && (
+              <span className="text-xs font-semibold text-[#0D9488]">
+                {saveBanner}
+              </span>
+            )}
+            <button
+              onClick={exportSPSSCSV}
+              disabled={!filtered.length}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D9488] text-white text-xs font-semibold disabled:opacity-40"
+            >
+              <Download className="w-4 h-4" />
+              Export SPSS-Ready CSV ({filtered.length})
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          {loading ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              Loading responses...
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              No responses recorded yet.
+            </div>
+          ) : (
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th className="p-3">Name</th>
+                  <th className="p-3">Stream</th>
+                  <th className="p-3">Mode</th>
+                  <th className="p-3">Score</th>
+                  <th className="p-3">Tokens</th>
+                  <th className="p-3">Tabs</th>
+                  <th className="p-3">Attn</th>
+                  <th className="p-3">Enjoy</th>
+                  <th className="p-3">Fair</th>
+                  <th className="p-3">Tier</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((r) => (
+                  <tr key={r.id} className="border-b border-slate-100">
+                    <td className="p-3 font-medium">
+                      {renderEditableCell(r, 'full_name', r.full_name)}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(r, 'stream', r.stream, 'text', [
+                        { value: 'Marketing', label: 'Marketing' },
+                        { value: 'Finance', label: 'Finance' },
+                        { value: 'HR', label: 'HR' },
+                      ])}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'mode_assigned',
+                        <span
+                          className={`px-2 py-0.5 rounded font-semibold ${
+                            r.mode_assigned === 'Gamified'
+                              ? 'bg-teal-100 text-teal-800'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {r.mode_assigned}
+                        </span>,
+                        'text',
+                        [
+                          { value: 'Gamified', label: 'Gamified' },
+                          { value: 'Traditional', label: 'Traditional' },
+                        ]
+                      )}
+                    </td>
+                    <td className="p-3 font-bold">
+                      {renderEditableCell(
+                        r,
+                        'total_score',
+                        `${r.total_score}/30`,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'tokens_used',
+                        `${r.tokens_used ?? 0}/4`,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'tab_switches',
+                        r.tab_switches ?? 0,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'attention_check_passed',
+                        r.attention_check_passed === true
+                          ? 'Pass'
+                          : r.attention_check_passed === false
+                          ? 'Fail'
+                          : '-',
+                        'text',
+                        [
+                          { value: 'true', label: 'Pass' },
+                          { value: 'false', label: 'Fail' },
+                          { value: '', label: '-' },
+                        ]
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'engagement_avg',
+                        r.engagement_avg,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'fairness_avg',
+                        r.fairness_avg,
+                        'number'
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {renderEditableCell(
+                        r,
+                        'performance_badge_tier',
+                        r.performance_badge_tier
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
